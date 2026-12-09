@@ -1,0 +1,223 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/rengy/redmine-mcp/config.schema.json",
+  "title": "@fzdz/redmine-mcp configuration",
+  "description": "配置文件 redmine-mcp.config.json 的契约。编码阶段由 src/config/schema.ts 的 zod schema 生成本文件；手写版本仅供评审与编辑器补全，二者冲突时以 zod 为准。",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "transport": {
+      "enum": ["stdio", "http"],
+      "default": "stdio",
+      "description": "传输方式；http 时启动 streamable-http 服务"
+    },
+    "timezone": {
+      "type": "string",
+      "default": "Asia/Shanghai",
+      "description": "IANA 时区；用于 *_local 字段与报告的时间窗口"
+    },
+    "redmine": { "$ref": "#/definitions/redmine" },
+    "http": { "$ref": "#/definitions/http" },
+    "tools": { "$ref": "#/definitions/tools" },
+    "policy": { "$ref": "#/definitions/policy" },
+    "cache": { "$ref": "#/definitions/cache" },
+    "reports": { "$ref": "#/definitions/reports" },
+    "log": { "$ref": "#/definitions/log" }
+  },
+  "definitions": {
+    "redmine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseUrl": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://",
+          "description": "Redmine 站点根地址，不带 /api 前缀，例如 https://redmine.example.com"
+        },
+        "apiKey": {
+          "type": "string",
+          "description": "直接写 key（可用但不推荐，--dry-run 会提示改 apiKeyEnv）"
+        },
+        "apiKeyEnv": {
+          "type": "string",
+          "default": "REDMINE_MCP_API_KEY",
+          "description": "从该环境变量读 key；未设置时回落到 REDMINE_API_SK"
+        },
+        "apiKeyFile": {
+          "type": "string",
+          "description": "从文件读 key（建议权限 600）"
+        },
+        "verifyTls": { "type": "boolean", "default": true },
+        "caFile": { "type": "string", "description": "自签证书场景下的 CA 文件路径" },
+        "proxy": { "type": "string", "description": "HTTP(S) 代理，例如 http://proxy:8080" },
+        "noProxy": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "代理绕过列表，支持 .suffix 与 *.suffix"
+        },
+        "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 300000, "default": 30000 },
+        "concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "default": 4,
+          "description": "批量请求并发度；Redmine 无限流文档，实测 4 稳定"
+        },
+        "userAgent": { "type": "string", "default": "redmine-mcp/0.1.0" }
+      },
+      "required": ["baseUrl"]
+    },
+    "http": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": { "type": "string", "default": "127.0.0.1" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 8972 },
+        "path": { "type": "string", "default": "/mcp", "pattern": "^/" },
+        "authToken": {
+          "type": "string",
+          "description": "Bearer 令牌；为空则不鉴权（仅建议回环地址）"
+        },
+        "authTokenEnv": { "type": "string" },
+        "allowedHosts": { "type": "array", "items": { "type": "string" } },
+        "corsOrigins": { "type": "array", "items": { "type": "string" } },
+        "trustProxy": { "type": "boolean", "default": false }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": ["read-only", "standard", "full"],
+          "default": "standard",
+          "description": "read-only=26 个只读工具；standard=36；full=41（含删除与批量改）"
+        },
+        "toolsets": {
+          "type": "array",
+          "items": {
+            "enum": ["discovery", "metadata", "projects", "issues", "attachments", "wiki", "search", "reports", "admin"]
+          },
+          "default": ["discovery", "metadata", "projects", "issues", "attachments", "wiki", "search", "reports"],
+          "description": "admin 默认关闭（custom_fields 需 admin 权限）"
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowedProjects": {
+          "type": "array",
+          "items": { "type": ["string", "integer"] },
+          "default": [],
+          "description": "非空时，写操作只允许作用于这些项目（id 或 identifier）"
+        },
+        "requireConfirm": {
+          "type": "array",
+          "items": { "enum": ["delete", "bulk", "wiki_delete", "wiki_overwrite"] },
+          "default": ["delete", "bulk", "wiki_delete"],
+          "description": "需要 confirm_token 的动作类别；full 模式下生效"
+        },
+        "confirmSecret": {
+          "type": "string",
+          "description": "HMAC 密钥；缺省时进程启动随机生成（多副本需显式配置同一值）"
+        },
+        "confirmSecretEnv": { "type": "string" },
+        "confirmTtlSeconds": { "type": "integer", "minimum": 30, "maximum": 600, "default": 120 },
+        "allowedUploadDirs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "允许上传的本地目录；为空表示禁用 redmine_upload_file"
+        },
+        "allowedDownloadDirs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["/tmp/redmine-mcp-downloads"]
+        },
+        "maxUploadBytes": { "type": "integer", "minimum": 1024, "default": 52428800 },
+        "maxDownloadBytes": { "type": "integer", "minimum": 1024, "default": 104857600 }
+      }
+    },
+    "cache": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "metadataTtlSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600,
+          "default": 300,
+          "description": "仅缓存元数据（trackers/statuses/priorities/projects/...）；工单永不缓存"
+        },
+        "maxEntries": { "type": "integer", "minimum": 0, "maximum": 5000, "default": 200 }
+      }
+    },
+    "reports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "outputDir": { "type": "string", "default": "./tmp" },
+        "statusAliases": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pending_test": {
+              "type": "array",
+              "items": { "type": "string" },
+              "default": ["待测试"],
+              "description": "视为『转待测试』的状态名集合"
+            },
+            "completed": {
+              "type": "array",
+              "items": { "type": "string" },
+              "default": ["已完成"],
+              "description": "视为『已完成』的状态名集合"
+            }
+          }
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": ["string", "integer"] },
+              "name": { "type": "string" },
+              "abbr": { "type": "string" }
+            },
+            "required": ["id"]
+          },
+          "description": "默认统计范围；工具入参可覆盖"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "user_id": { "type": "integer" },
+              "name": { "type": "string" },
+              "role": { "enum": ["研发", "测试"] }
+            },
+            "required": ["user_id", "role"]
+          },
+          "description": "归属判定白名单；不在名单内的人不计入完成统计"
+        }
+      }
+    },
+    "log": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": ["trace", "debug", "info", "warn", "error", "silent"],
+          "default": "info"
+        },
+        "format": { "enum": ["pretty", "json"], "default": "pretty" }
+      }
+    }
+  }
+}

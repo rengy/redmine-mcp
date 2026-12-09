@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!/.env.example
+*.tsbuildinfo
+
+# 运行时产物
+tmp/
+*.tmp

@@ -1,0 +1,97 @@
+import type { McpServer } from '@modelcontextprotocol/server';
+import type { AppContext } from '../app.js';
+import type { AppConfig, Mode } from '../config/schema.js';
+import { RedmineError } from '../redmine/errors.js';
+import { getCurrentUserTool } from './discovery/get-current-user.js';
+import { getServiceInfoTool } from './discovery/get-service-info.js';
+import { probeConnectionTool } from './discovery/probe-connection.js';
+import { listPrioritiesTool } from './metadata/list-priorities.js';
+import { listStatusesTool } from './metadata/list-statuses.js';
+import { listTrackersTool } from './metadata/list-trackers.js';
+import { listUsersTool } from './metadata/list-users.js';
+import { getProjectTool } from './projects/get-project.js';
+import { getProjectContextTool } from './projects/get-project-context.js';
+import { listIssueCategoriesTool } from './projects/list-issue-categories.js';
+import { listProjectMembersTool } from './projects/list-project-members.js';
+import { listProjectVersionsTool } from './projects/list-project-versions.js';
+import { listProjectsTool } from './projects/list-projects.js';
+import { errorResult } from './shared/result.js';
+import type { ToolDefinition, ToolManifestEntry } from './types.js';
+
+/**
+ * P0 只读链路：discovery(3) + metadata(4) + projects(6) = 13 个工具。
+ * 顺序即暴露顺序；新增工具必须同时更新 docs/tool-spec.md。
+ */
+const ALL_TOOLS: ToolDefinition[] = [
+  // discovery
+  getServiceInfoTool,
+  probeConnectionTool,
+  getCurrentUserTool,
+  // metadata
+  listTrackersTool,
+  listStatusesTool,
+  listPrioritiesTool,
+  listUsersTool,
+  // projects
+  listProjectsTool,
+  getProjectTool,
+  listProjectVersionsTool,
+  listIssueCategoriesTool,
+  listProjectMembersTool,
+  getProjectContextTool,
+];
+
+const MODE_RANK: Record<Mode, number> = { 'read-only': 0, standard: 1, full: 2 };
+
+export function selectTools(config: AppConfig): ToolDefinition[] {
+  const rank = MODE_RANK[config.tools.mode];
+  return ALL_TOOLS.filter((tool) => config.tools.toolsets.includes(tool.toolset) && MODE_RANK[tool.minMode] <= rank);
+}
+
+export function registerTools(server: McpServer, ctx: AppContext): void {
+  for (const tool of selectTools(ctx.config)) {
+    server.registerTool(
+      tool.name,
+      {
+        title: tool.title,
+        description: tool.description,
+        inputSchema: tool.inputSchema as never,
+        annotations: tool.annotations,
+      },
+      (async (args: Record<string, unknown>) => {
+        try {
+          return await tool.handler(args ?? {}, ctx);
+        } catch (error) {
+          if (error instanceof RedmineError) {
+            return errorResult(error.code, error.message, error.hint, error.retryable, {
+              ...(error.httpStatus ? { http_status: error.httpStatus } : {}),
+              ...(error.details && error.details.length > 0 ? { details: error.details } : {}),
+            });
+          }
+          ctx.logger.error('tool.error', {
+            tool: tool.name,
+            error: error instanceof Error ? error.message : String(error),
+          });
+          return errorResult(
+            'UPSTREAM_ERROR',
+            error instanceof Error ? error.message : String(error),
+            '设置 REDMINE_MCP_LOG_LEVEL=debug 查看细节',
+          );
+        }
+      }) as never,
+    );
+  }
+}
+
+export function toolManifest(config: AppConfig): ToolManifestEntry[] {
+  return selectTools(config).map((tool) => ({
+    name: tool.name,
+    title: tool.title,
+    toolset: tool.toolset,
+    minMode: tool.minMode,
+    annotations: tool.annotations,
+    description: tool.description,
+  }));
+}
+
+export const ALL_TOOL_NAMES = ALL_TOOLS.map((tool) => tool.name);

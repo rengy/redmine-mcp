@@ -1,0 +1,71 @@
+# Changelog
+
+## 0.1.0 开发中（2026-12-10）
+
+P0（骨架 + 只读链路）已落地，`npm run check` 与真机冒烟全绿。
+
+### 已实现
+
+- 工程脚手架：ESM + Node ≥22.19、tsc/biome/vitest、CI（Node 22/24 矩阵）、`package-lock.json`
+- `src/` 分层：`index`/`main`/`cli`/`app`/`server`/`instructions` + `config`(schema/load/secrets) +
+  `infra`(logger/redact/version/time/async/cache) + `redmine`(client/errors/dto/paths/version-probe) +
+  `services`(discovery/meta/project/pagination) + `tools` + `transports/stdio`
+- 13 个只读工具：`discovery` 3 个、`metadata` 4 个、`projects` 6 个
+- 配置系统：环境变量 / 配置文件 / CLI 三层覆盖，一次性收集全部问题（exit 2），密钥脱敏与 `maskSecret`
+- 兼容本机既有变量：`REDMINE_API_URL` / `REDMINE_API_SK` 自动回落
+- 协议层：`X-Redmine-API-Key` 头、302→登录页判定为 `AUTH_FAILED`、422 `errors[]` 转 `details`、
+  仅对 GET 做最多 3 次重试、`limit` 硬上限 100 与自动分片、`limit`>100 合并计数
+- 版本探测：`--probe` 输出 `version_guess`、`version_evidence`、`capabilities`
+- 元数据缓存：进程内 LRU + TTL（默认 300s），工单永不缓存；`--no-cache` 可关闭
+
+### 真机验证（redmine.example.com，只读）
+
+`npx tsx scripts/smoke.ts` 11 步全部通过：
+
+| 步骤 | 结果 |
+|:--|:--|
+| `probe_connection(deep)` | `demo-user`(id=7)、`admin=false`、`version_guess=">=7.0.1"`，耗时 0.9s |
+| `list_trackers` / `list_statuses` / `list_priorities` | 23 / 13 / 6 |
+| `list_projects(limit=5)` | 总数 178 |
+| `get_project(demo, include=4)` | 类型 5、类别 127、模块 12 |
+| `list_project_versions(demo, status=open)` | 开放 7 个（总共 412 个，**服务端约 9s**，已加缓存与告警） |
+| `list_issue_categories` / `list_project_members` | 127 / 75 |
+| `get_project_context(demo)` | 类型 5、状态 13、成员 75，耗时 0.2s |
+
+### 已知与待办
+
+- HTTP 传输、confirm-token、附件/Wiki/工单写操作尚未实现（M1~M4）
+- `docs/tool-spec.md` 里 41 个工具中已实现 13 个，其余仍为设计态
+- `config.schema.json` 目前手写，M4 改为由 zod 生成
+
+## 未发布（设计阶段）
+
+尚无代码。当前仓库内容为设计稿与工程脚手架：
+
+- `docs/design.md`：总体设计（架构分层、双传输、配置系统、41 个工具的运行模式、行为规范、实施计划、测试方案）
+- `docs/tool-spec.md`：41 个工具的端点 / 参数 / 返回 / 错误码，以及与现有 `redmine` 技能命令的覆盖映射
+- `docs/api-compatibility.md`：目标实例版本判定证据链、Redmine 6.0.x / 6.1.x / 7.0.x 差异、兼容性矩阵
+- `docs/redmine-skill-api-inventory.md`：`plugins/redmine/skills/redmine` 脚本的接口逆向与已知缺陷
+- `docs/contracts/types.ts`：接口契约（配置、工具、错误码、DTO、确认令牌、报告）
+- `docs/contracts/env.md` + `.env.example`：环境变量与配置契约
+- `config.schema.json`：配置文件 JSON Schema（编码阶段改为由 zod 生成）
+- 工程脚手架：`package.json` / `tsconfig` / `biome.json` / `vitest.config.ts` / CI
+
+### 设计阶段确认的结论
+
+- 目标实例 `https://redmine.example.com` 判定为 **Redmine 7.0.1 / 7.0.2 / 7.0.3 之一**（wiki 列表带 `project` 排除 7.0.0；`assigned_to_id:null` 被静默忽略排除 7.0.4）
+- 包发布形态：`@fzdz/redmine-mcp` 单 bin，放弃 `npx @fzdz/redmine`
+- 工具规模：41 个（read-only 26 / standard 36 / full 41）
+- 破坏性工具保留，仅在 `full` 模式注册并要求确认令牌
+- 已实测：`demo`(32) 下当前账号无 `delete_issues` 权限；`f[]/op[]/v[]` 过滤器恒 500；`?query_id=` 不可用
+
+### 真机验证记录（设计阶段）
+
+| 操作 | 结果 |
+|:--|:--|
+| `GET /users/current.json` | 200，`demo-user`(id=7)，`admin=false` |
+| `POST /issues.json`（demo / 任务） | 201，工单 #100001 |
+| `PUT {"assigned_to_id":7}` → 回读 | 204，已指派 |
+| `PUT {"assigned_to_id":null}` → 回读 | 204，**仍指派**（被静默忽略） |
+| `PUT {"assigned_to_id":""}` → 回读 | 204，已解绑 |
+| `DELETE /issues/100001.json` | **403**（无 `delete_issues` 权限），改为「已拒绝」关闭收尾 |
