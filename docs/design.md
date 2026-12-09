@@ -408,7 +408,7 @@ export function selectTools(config: AppConfig): ToolDefinition[] {
 ### M2 · 附件与 Wiki（约 1.5 天）
 
 - attachments(4)、wiki(4)、`attachment-service`（路径白名单、`sha256`、大小上限）、`wiki-service`（乐观版本）；
-- **验收**：上传本地文件 → 挂到自建工单 → 下载校验 sha256 → 删除；Wiki 在 `demo` 子页面演练 create/update/conflict/delete。
+- **验收**：上传本地文件 → 挂到自建工单 → 下载校验 sha256 → 删除；Wiki 在 `demo` 演练 create/conflict/overwrite/delete。（已完成，见 `scripts/smoke-files.ts`）
 
 ### M3 · 搜索、工时、报告（约 2 天）
 

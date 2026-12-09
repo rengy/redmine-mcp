@@ -43,12 +43,15 @@ export function projectWikiIndexPath(ref: string): string {
   return `/projects/${projectRef(ref)}/wiki/index.json`;
 }
 
-/** Wiki 标题按 `/` 分段编码，保留子页面层级。 */
+/**
+ * Wiki 标题整体编码。
+ *
+ * Redmine 的路由是 `/projects/:id/wiki/:title`（单段），标题里的 `/` 无法寻址；
+ * 页面层级由 `parent_title` 建立，而不是靠标题里的斜杠。这里把整个标题编码，
+ * 含 `/` 的标题会变成 %2F —— 若实例不支持会返回 404，此时应改用 parent_title。
+ */
 export function encodeWikiTitle(title: string): string {
-  return title
-    .split('/')
-    .map((segment) => encodeURIComponent(segment))
-    .join('/');
+  return encodeURIComponent(title);
 }
 
 export function projectWikiPagePath(ref: string, title: string): string {

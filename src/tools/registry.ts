@@ -2,6 +2,10 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import type { AppContext } from '../app.js';
 import type { AppConfig, Mode } from '../config/schema.js';
 import { RedmineError } from '../redmine/errors.js';
+import { deleteAttachmentTool } from './attachments/delete-attachment.js';
+import { downloadAttachmentTool } from './attachments/download-attachment.js';
+import { getAttachmentTool } from './attachments/get-attachment.js';
+import { uploadFileTool } from './attachments/upload-file.js';
 import { getCurrentUserTool } from './discovery/get-current-user.js';
 import { getServiceInfoTool } from './discovery/get-service-info.js';
 import { probeConnectionTool } from './discovery/probe-connection.js';
@@ -30,6 +34,10 @@ import { listProjectVersionsTool } from './projects/list-project-versions.js';
 import { listProjectsTool } from './projects/list-projects.js';
 import { errorResult } from './shared/result.js';
 import type { ToolDefinition, ToolManifestEntry } from './types.js';
+import { deleteWikiPageTool } from './wiki/delete-wiki-page.js';
+import { getWikiPageTool } from './wiki/get-wiki-page.js';
+import { listWikiPagesTool } from './wiki/list-wiki-pages.js';
+import { upsertWikiPageTool } from './wiki/upsert-wiki-page.js';
 
 /**
  * P0 只读链路：discovery(3) + metadata(4) + projects(6) = 13 个工具。
@@ -68,6 +76,16 @@ const ALL_TOOLS: ToolDefinition[] = [
   deleteIssueTool,
   deleteIssueRelationTool,
   bulkUpdateIssuesTool,
+  // attachments
+  getAttachmentTool,
+  downloadAttachmentTool,
+  uploadFileTool,
+  deleteAttachmentTool,
+  // wiki
+  listWikiPagesTool,
+  getWikiPageTool,
+  upsertWikiPageTool,
+  deleteWikiPageTool,
 ];
 
 const MODE_RANK: Record<Mode, number> = { 'read-only': 0, standard: 1, full: 2 };

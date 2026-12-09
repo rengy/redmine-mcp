@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.1.0 开发中 · M2（2026-12-10）
+
+### 新增：附件 4 + Wiki 4 个工具
+
+- `redmine_get_attachment`、`redmine_download_attachment`（只读）
+- `redmine_upload_file`、`redmine_upsert_wiki_page`（standard）
+- `redmine_delete_attachment`、`redmine_delete_wiki_page`（full）
+- `redmine_list_wiki_pages`、`redmine_get_wiki_page`（只读）
+
+工具总数：read-only **22** / standard **29** / full **34**。
+
+### 关键实现
+
+- **上传**：`POST /uploads.json` 必须是 `Content-Type: application/octet-stream` + 原始体
+  （multipart 会 406、`/uploads` 会 422，均实测）；`filename`/`content_type` 走 query；返回 token
+  供 `issue[uploads][]` 引用
+- **下载**：短形式 `GET /attachments/download/:id`（6.1+ 的 `:format` 约束会把 `.zip` 当格式后缀）；
+  流式累计 + `maxBytes` 熔断 + 落盘 + `sha256` 校验
+- **路径安全**：`infra/paths.ts` 统一做允许目录校验（越界 `POLICY_DENIED`，不做静默改写）、
+  文件名去控制字符与目录穿越
+- **Wiki 覆盖保护**：已存在页面必须显式 `overwrite_ok=true`，冲突返回 `CONFLICT`；
+  `expected_version` 做乐观锁；覆盖动作受 `wiki_overwrite` 策略约束
+- **Wiki 标题**：改成整体 `encodeURIComponent` —— Redmine 路由是单段 `:title`，
+  标题里的 `/` 无法寻址，层级由 `parent_title` 表达（本实例 2267 个页面均无斜杠标题）
+
+### 真机验证（`scripts/smoke-files.ts`，demo / 自建数据）
+
+```
+create_issue                    → #100003
+upload_file                     → token + sha256 与本地一致
+update_issue(uploads)           → 附件挂到工单
+get_issue                       → 附件 id=1289023
+download_attachment             → 下载成功，sha256 与本地一致
+delete_attachment（两段式）      → confirmation_required → 带令牌删除成功
+upsert_wiki_page                → 新建 v1
+upsert_wiki_page（不加 overwrite_ok） → CONFLICT（预期）
+upsert_wiki_page（overwrite_ok） → confirmation_required → 带令牌覆盖成功
+get_wiki_page                   → 读回正文
+delete_wiki_page（两段式）       → confirmation_required → 带令牌删除成功
+收尾                            → 工单置为「已拒绝」
+```
+
+### 测试
+
+新增 `test/unit/attachments-wiki.test.ts`（13 例：路径安全、下载/上传、删除确认、Wiki 列表/覆盖/乐观锁），
+连同既有用例共 **72 例**全通过。
+
 ## 0.1.0 开发中 · M1（2026-12-10）
 
 ### 新增：工单域 13 个工具

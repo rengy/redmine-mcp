@@ -209,7 +209,7 @@ export type WriteOutcome<T> =
  * 二次确认闸门：策略要求时先签令牌，带令牌时校验（工具+对象+参数三重绑定）。
  * 返回非空表示还没执行，需要把 preview 给用户看后再带 confirm_token 重试。
  */
-function gateConfirm(
+export function gateConfirm(
   ctx: AppContext,
   action: ConfirmAction,
   tool: string,

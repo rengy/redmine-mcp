@@ -37,6 +37,18 @@ const inputSchema = z.object({
   custom_fields: z
     .array(z.object({ id: z.number().int(), value: z.union([z.string(), z.number(), z.array(z.string())]) }))
     .optional(),
+  uploads: z
+    .array(
+      z.object({
+        token: z.string(),
+        filename: z.string(),
+        content_type: z.string().optional(),
+        description: z.string().optional(),
+      }),
+    )
+    .optional()
+    .describe('把 redmine_upload_file 拿到的 token 挂到本工单'),
+  deleted_attachment_ids: z.array(z.number().int()).optional().describe('要移除的附件 id 列表'),
   dry_run: z.boolean().default(false).describe('true 时只返回将提交的请求体'),
   verify: z.boolean().default(false).describe('true 时更新后回读一次，返回最新摘要'),
 });
