@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.0 开发中 · M0 尾巴（2026-12-10）
+
+### 新增
+
+- **streamable-http 传输**：`--transport http`，默认 `127.0.0.1:8972`、路径 `/mcp`
+  - `GET /healthz` 免鉴权（放在鉴权中间件之前），返回版本/模式/工具数/Redmine 地址与密钥来源，**不含密钥本身**
+  - 可选 Bearer 鉴权：`timingSafeEqual` + 长度先比，失败返回 401 + `WWW-Authenticate: Bearer error="invalid_token"`
+  - CORS 白名单回显 `Origin`、`Vary: Origin`、`OPTIONS → 204`、暴露 `MCP-Session-Id`
+  - 未知路径 404 JSON、异常 500 JSON、`SIGTERM` 优雅关闭
+- 传输测试 `test/transport/http.test.ts`（6 例）：healthz 免鉴权、401 两种、`GET /mcp` 405、CORS 白名单、HTTP 握手
+
+### 修复（参考仓库同样存在）
+
+- SDK 的 `createMcpExpressApp({ allowedOrigins })` 只接受**主机名**（或 `<scheme>://*`），
+  直接传 `https://app.example.com` 会让带 Origin 的请求一律 403。
+  本实现先把完整 origin 降成 hostname 再传入，CORS 回显仍按完整 origin 匹配。
+
+### 真机验证
+
+```
+GET  /healthz              → 200，tools=13，base_url 正确，密钥未泄露
+POST /mcp （无令牌）        → 401
+POST /mcp （Bearer）        → 200，SSE 返回 initialize 结果
+GET  /nope                 → 404
+SIGTERM                    → 优雅关闭，stdout 全程 0 字节（日志只在 stderr）
+```
+
 ## 0.1.0 开发中（2026-12-10）
 
 P0（骨架 + 只读链路）已落地，`npm run check` 与真机冒烟全绿。

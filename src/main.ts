@@ -6,6 +6,7 @@ import { redactValue } from './infra/redact.js';
 import { VERSION } from './infra/version.js';
 import { probeConnection } from './services/discovery-service.js';
 import { toolManifest } from './tools/registry.js';
+import { startHttpServer } from './transports/http.js';
 import { startStdioServer } from './transports/stdio.js';
 
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
@@ -106,13 +107,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     }
   }
 
-  if (config.transport === 'http') {
-    process.stderr.write('HTTP 传输尚未实现（计划在 M4 落地）；当前请使用 --transport stdio\n');
-    await ctx.client.close();
-    return 2;
-  }
-
-  const running = startStdioServer(ctx);
+  const running = config.transport === 'http' ? await startHttpServer(ctx) : startStdioServer(ctx);
 
   const shutdown = (signal: NodeJS.Signals): void => {
     logger.info('server.stop', { signal });

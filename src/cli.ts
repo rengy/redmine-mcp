@@ -142,7 +142,7 @@ export function helpText(): string {
   REDMINE_MCP_CONFIG          配置文件路径
 
 传输：
-  --transport <stdio|http>    传输方式（默认 stdio；http 在 M4 落地）
+  --transport <stdio|http>    传输方式（默认 stdio；http 走 streamable-http，路径 /mcp + /healthz）
   --auth-token <token>        HTTP Bearer 令牌
   --http-host / --http-port / --http-path
 

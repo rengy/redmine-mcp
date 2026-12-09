@@ -33,7 +33,7 @@ npx @fzdz/redmine-mcp --print-tools
 
 | 层 | 内容 |
 |:--|:--|
-| 传输 | stdio（HTTP 在 M4） |
+| 传输 | stdio + streamable-http（`/mcp` + `/healthz`，可选 Bearer 鉴权与 CORS 白名单） |
 | 工具 | 13 个只读：`discovery`(3) + `metadata`(4) + `projects`(6) |
 | 自检 | `--print-tools`、`--dry-run`、`--probe`、`redmine_get_service_info`、`redmine_probe_connection` |
 | 测试 | `npm test`（30 个用例：client/配置/分页/缓存/DTO/stdio 握手） |
