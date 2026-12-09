@@ -78,7 +78,7 @@ function optionalName(value: unknown): { id: number; name: string } | null | und
   return asIdName(value);
 }
 
-function customFields(value: unknown): CustomFieldValue[] {
+export function mapCustomFieldValues(value: unknown): CustomFieldValue[] {
   return asArray(value).flatMap((item) => {
     const record = asRecord(item);
     if (!record) return [];
@@ -156,7 +156,7 @@ export function mapUser(value: unknown): User | undefined {
     const ref = asIdName(item);
     return ref ? [ref] : [];
   });
-  const fields = customFields(record.custom_fields);
+  const fields = mapCustomFieldValues(record.custom_fields);
   return {
     id,
     ...(asString(record.login) ? { login: asString(record.login) } : {}),

@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.1.0 开发中 · M1（2026-12-10）
+
+### 新增：工单域 13 个工具
+
+只读（5）：`redmine_list_issues`、`redmine_get_issue`、`redmine_get_issues`、`redmine_get_issue_journals`、
+`redmine_list_issue_relations`
+
+写入（5，standard 模式）：`redmine_create_issue`、`redmine_update_issue`、`redmine_add_issue_note`、
+`redmine_create_issue_relation`、`redmine_set_issue_watchers`
+
+破坏性（3，full 模式）：`redmine_delete_issue`、`redmine_delete_issue_relation`、`redmine_bulk_update_issues`
+
+工具总数：read-only **18** / standard **23** / full **26**。
+
+### 关键行为
+
+- **空值清空**：`null` / 空串 / `nil_fields` 三种写法统一序列化为 `""`（Redmine ≤7.0.3 会静默忽略 `null`）
+- **乐观锁**：`lock_version` 透传，冲突映射为 `CONFLICT`
+- **预演**：`create_issue` / `update_issue` / `bulk_update_issues` 支持 `dry_run`，只返回请求体
+- **二次确认**：`src/infra/confirm-token.ts`（HMAC + 工具/对象/参数三重绑定 + TTL），
+  destructive 工具首次调用返回 `confirmation_required` + `preview`，带 `confirm_token` 重试
+- **策略**：`policy.allowedProjects` 非空时写操作按项目 id 校验（identifier 会先解析成 id 并缓存）
+- **批量**：`issue_id` 过滤器每批 100；需要 journals 等 index 不支持的 include 时自动退化为逐条并发
+- **`me` 解析**：写操作里的 `assigned_to: "me"` 解析成当前用户 id（缓存）
+
+### 真机验证（`scripts/smoke-write.ts`，demo / 自建工单 #100002）
+
+```
+dry_run 创建                  → 未产生工单
+create_issue                 → #100002
+update_issue(开发中, 20%)     → 204 + 回读校验
+add_issue_note               → journal 写入成功
+get_issue_journals           → 读到 2 条历史
+set_issue_watchers(add_me)   → 成功
+set_issue_watchers(remove 7)  → 成功
+create_issue_relation(#100001) → relation 创建
+delete_issue_relation         → 两段式：confirmation_required → 带令牌删除成功
+delete_issue                 → 403 → PERMISSION_DENIED（该角色无 delete_issues 权限，符合预期）
+收尾                         → 置为「已拒绝」并留痕评论
+```
+
+### 测试
+
+新增 `test/unit/write-service.test.ts`（13 例）与 `test/unit/confirm-token.test.ts`（7 例），
+连同既有用例共 **59 例**全通过。
+
 ## 0.1.0 开发中 · M0 尾巴（2026-12-10）
 
 ### 新增

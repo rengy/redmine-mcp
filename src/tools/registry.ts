@@ -5,6 +5,19 @@ import { RedmineError } from '../redmine/errors.js';
 import { getCurrentUserTool } from './discovery/get-current-user.js';
 import { getServiceInfoTool } from './discovery/get-service-info.js';
 import { probeConnectionTool } from './discovery/probe-connection.js';
+import { addIssueNoteTool } from './issues/add-issue-note.js';
+import { bulkUpdateIssuesTool } from './issues/bulk-update-issues.js';
+import { createIssueTool } from './issues/create-issue.js';
+import { createIssueRelationTool } from './issues/create-issue-relation.js';
+import { deleteIssueTool } from './issues/delete-issue.js';
+import { deleteIssueRelationTool } from './issues/delete-issue-relation.js';
+import { getIssueTool } from './issues/get-issue.js';
+import { getIssueJournalsTool } from './issues/get-issue-journals.js';
+import { getIssuesTool } from './issues/get-issues.js';
+import { listIssueRelationsTool } from './issues/list-issue-relations.js';
+import { listIssuesTool } from './issues/list-issues.js';
+import { setIssueWatchersTool } from './issues/set-issue-watchers.js';
+import { updateIssueTool } from './issues/update-issue.js';
 import { listPrioritiesTool } from './metadata/list-priorities.js';
 import { listStatusesTool } from './metadata/list-statuses.js';
 import { listTrackersTool } from './metadata/list-trackers.js';
@@ -39,6 +52,22 @@ const ALL_TOOLS: ToolDefinition[] = [
   listIssueCategoriesTool,
   listProjectMembersTool,
   getProjectContextTool,
+  // issues（读）
+  listIssuesTool,
+  getIssueTool,
+  getIssuesTool,
+  getIssueJournalsTool,
+  listIssueRelationsTool,
+  // issues（写）
+  createIssueTool,
+  updateIssueTool,
+  addIssueNoteTool,
+  createIssueRelationTool,
+  setIssueWatchersTool,
+  // issues（破坏性）
+  deleteIssueTool,
+  deleteIssueRelationTool,
+  bulkUpdateIssuesTool,
 ];
 
 const MODE_RANK: Record<Mode, number> = { 'read-only': 0, standard: 1, full: 2 };

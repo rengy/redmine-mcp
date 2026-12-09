@@ -402,7 +402,7 @@ export function selectTools(config: AppConfig): ToolDefinition[] {
 ### M1 · 工单读写（约 2 天）
 
 - issues(13) + `issue-service` + `write-service`（含 `dry_run`、空值转 `""`、`lock_version`）；
-- **验收**：在 `demo`(id=32) 创建自建工单 → 改状态/指派 → 加评论 → 查 journals → 关闭（"已拒绝"）；全部走 MCP 工具。
+- **验收**：在 `demo`(id=32) 创建自建工单 → 改状态/指派 → 加评论 → 查 journals → 关闭（"已拒绝"）；全部走 MCP 工具。（已完成，见 `scripts/smoke-write.ts`）
   > 注：该角色在 `demo` 无 `delete_issues` 权限（实测 403），删除类工具改在具备权限的项目/由管理员验证。
 
 ### M2 · 附件与 Wiki（约 1.5 天）
