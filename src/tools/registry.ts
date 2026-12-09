@@ -32,6 +32,11 @@ import { listIssueCategoriesTool } from './projects/list-issue-categories.js';
 import { listProjectMembersTool } from './projects/list-project-members.js';
 import { listProjectVersionsTool } from './projects/list-project-versions.js';
 import { listProjectsTool } from './projects/list-projects.js';
+import { analyzeCompletionTool } from './reports/analyze-completion.js';
+import { renderCompletionReportTool } from './reports/render-completion-report.js';
+import { createTimeEntryTool } from './search/create-time-entry.js';
+import { listTimeEntriesTool } from './search/list-time-entries.js';
+import { searchTool } from './search/search.js';
 import { errorResult } from './shared/result.js';
 import type { ToolDefinition, ToolManifestEntry } from './types.js';
 import { deleteWikiPageTool } from './wiki/delete-wiki-page.js';
@@ -86,6 +91,13 @@ const ALL_TOOLS: ToolDefinition[] = [
   getWikiPageTool,
   upsertWikiPageTool,
   deleteWikiPageTool,
+  // search & time
+  searchTool,
+  listTimeEntriesTool,
+  createTimeEntryTool,
+  // reports
+  analyzeCompletionTool,
+  renderCompletionReportTool,
 ];
 
 const MODE_RANK: Record<Mode, number> = { 'read-only': 0, standard: 1, full: 2 };

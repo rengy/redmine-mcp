@@ -2,7 +2,7 @@
 
 An MCP (Model Context Protocol) server that allows AI agents to interact with Redmine project management data.
 
-> 状态：**P0 + M1 + M2 已实现**（34 个工具，stdio + streamable-http），`npm run check` 与三套真机冒烟全绿。设计与验证文档见 `docs/`。
+> 状态：**P0 + M1 + M2 + M3 已实现**（39 个工具，stdio + streamable-http），`npm run check` 与四套真机冒烟全绿。设计与验证文档见 `docs/`。
 
 ## 目标形态
 
@@ -34,10 +34,10 @@ npx @fzdz/redmine-mcp --print-tools
 | 层 | 内容 |
 |:--|:--|
 | 传输 | stdio + streamable-http（`/mcp` + `/healthz`，可选 Bearer 鉴权与 CORS 白名单） |
-| 工具 | 34 个：`discovery`(3) + `metadata`(4) + `projects`(6) + `issues`(13) + `attachments`(4) + `wiki`(4)；按模式注册 22 / 29 / 34 |
+| 工具 | 39 个：`discovery`(3) + `metadata`(4) + `projects`(6) + `issues`(13) + `attachments`(4) + `wiki`(4) + `search`(3) + `reports`(2)；按模式注册 25 / 34 / 39 |
 | 自检 | `--print-tools`、`--dry-run`、`--probe`、`redmine_get_service_info`、`redmine_probe_connection` |
-| 测试 | `npm test`（72 个用例：client/配置/分页/缓存/DTO/写服务/确认令牌/路径安全/附件/Wiki/双传输握手） |
-| 冒烟 | `smoke.ts`（只读 11 步）+ `smoke-write.ts`（工单写 10 步）+ `smoke-files.ts`（附件与 Wiki 15 步），均自动收尾 |
+| 测试 | `npm test`（80 个用例：client/配置/分页/缓存/DTO/写服务/确认令牌/路径安全/附件/Wiki/搜索/报告/双传输握手） |
+| 冒烟 | `smoke.ts`（只读 11 步）+ `smoke-write.ts`（工单写 10 步）+ `smoke-files.ts`（附件与 Wiki 15 步）+ `smoke-reports.ts`（搜索/工时/报告 8 步），均自动收尾 |
 
 ```bash
 npm run check                                  # lint + typecheck + test
@@ -45,6 +45,7 @@ npx tsx scripts/smoke.ts --dry-run             # 只打印步骤
 npx tsx scripts/smoke.ts                       # 真机只读冒烟（需 REDMINE_* 凭据）
 npx tsx scripts/smoke-write.ts                 # 真机工单写冒烟（demo 自建工单，自动置为已拒绝）
 npx tsx scripts/smoke-files.ts                 # 真机附件与 Wiki 冒烟（上传/下载/覆盖/删除）
+npx tsx scripts/smoke-reports.ts               # 真机搜索/工时/完成情况报告冒烟
 ```
 
 ## 目标环境

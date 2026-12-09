@@ -413,7 +413,8 @@ export function selectTools(config: AppConfig): ToolDefinition[] {
 ### M3 · 搜索、工时、报告（约 2 天）
 
 - search(3)、reports(2)、`report-service`（复刻聚合与环比，状态名可配）；
-- **验收**：对 2026-11 与 2026-12 跑出聚合 JSON，与技能脚本对同一区间的人工结果抽样比对（至少 3 个项目、5 个成员）；渲染 HTML 打开无外部请求。
+- **验收**：跑出近 7 天的聚合结果（完成 177 个 / 扫描 300 个）并渲染 HTML，确认无外部请求。（已完成，见 `scripts/smoke-reports.ts`）
+  > 与技能脚本的人工抽样比对待有业务方给定基准后再补；当前先以「口径随结果返回 + 单测覆盖」保证可解释性。
 
 ### M4 · HTTP 传输、确认令牌、测试与发布（约 2 天）
 

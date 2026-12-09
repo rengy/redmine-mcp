@@ -1,0 +1,491 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import type { AppContext } from '../app.js';
+import type { MemberRole } from '../config/schema.js';
+import type {
+  CompletionAnalysis,
+  CompletionBucket,
+  CompletionMemberBucket,
+  CompletionPeriod,
+  IssueStatusRef,
+} from '../contracts/types.js';
+import { mapLimit } from '../infra/async.js';
+import { addDays, todayInZone } from '../infra/time.js';
+import { asArray, asNumber, asRecord } from '../redmine/dto.js';
+import { RedmineError } from '../redmine/errors.js';
+import { issuesPath } from '../redmine/paths.js';
+import { getIssue } from './issue-service.js';
+import { metadataLoaders } from './meta-service.js';
+import { fetchAllPages } from './pagination.js';
+
+export interface AnalyzeProjectInput {
+  id: string;
+  name?: string;
+  abbr?: string;
+}
+
+export interface AnalyzeMemberInput {
+  user_id: number;
+  name?: string;
+  role: MemberRole;
+}
+
+export interface AnalyzeOptions {
+  start?: string;
+  end?: string;
+  projects?: AnalyzeProjectInput[];
+  members?: AnalyzeMemberInput[];
+  statusAliases?: { pending_test?: string[]; completed?: string[] };
+  concurrency?: number;
+  maxIssues?: number;
+  includePrevPeriod?: boolean;
+}
+
+interface Transition {
+  at: string;
+  userId?: number;
+}
+
+function dateDiffDays(start: string, end: string): number {
+  const a = Date.parse(`${start}T00:00:00Z`);
+  const b = Date.parse(`${end}T00:00:00Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  return Math.round((b - a) / 86_400_000);
+}
+
+function mondayOf(date: string): string {
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  if (!Number.isFinite(ms)) return date;
+  const weekday = new Date(ms).getUTCDay(); // 0=周日
+  const offset = weekday === 0 ? 6 : weekday - 1;
+  return addDays(date, -offset);
+}
+
+function resolvePeriod(timezone: string, start?: string, end?: string): CompletionPeriod {
+  const today = todayInZone(timezone);
+  const resolvedEnd = end ?? today;
+  const resolvedStart = start ?? mondayOf(resolvedEnd);
+  if (dateDiffDays(resolvedStart, resolvedEnd) < 0) {
+    throw new RedmineError('INVALID_ARGUMENT', `统计周期不合法：start=${resolvedStart} 晚于 end=${resolvedEnd}`);
+  }
+  return {
+    start: resolvedStart,
+    end: resolvedEnd,
+    label: resolvedStart === resolvedEnd ? resolvedStart : `${resolvedStart} ~ ${resolvedEnd}`,
+  };
+}
+
+function previousPeriod(period: CompletionPeriod): CompletionPeriod {
+  const days = dateDiffDays(period.start, period.end);
+  const end = addDays(period.start, -1);
+  const start = addDays(end, -days);
+  return { start, end, label: start === end ? start : `${start} ~ ${end}` };
+}
+
+/** 用状态名解析出 id 集合；找不到时给出提示而不是静默空集 */
+function statusIdsByName(statuses: IssueStatusRef[], names: string[]): Set<number> {
+  const wanted = new Set(names.map((name) => name.trim()).filter(Boolean));
+  const ids = new Set<number>();
+  for (const status of statuses) {
+    if (wanted.has(status.name)) ids.add(status.id);
+  }
+  return ids;
+}
+
+function withinPeriod(at: string, period: CompletionPeriod): boolean {
+  const date = at.slice(0, 10);
+  return date >= period.start && date <= period.end;
+}
+
+/**
+ * 完成情况分析：复刻技能脚本的归属规则，但状态名与成员角色都来自配置/接口，不硬编码。
+ *
+ * 规则：
+ * - 完成：工单在周期内第一次被改为「已完成」类状态
+ * - 研发：第一次把状态改为「待测试」的研发角色成员；否则第一次改为「已完成」的研发角色成员
+ * - 测试：把状态改为「已完成」的测试角色成员
+ */
+export async function analyzeCompletion(ctx: AppContext, options: AnalyzeOptions = {}): Promise<CompletionAnalysis> {
+  const period = resolvePeriod(ctx.config.timezone, options.start, options.end);
+  const prevPeriod = previousPeriod(period);
+  const includePrev = options.includePrevPeriod ?? true;
+
+  const projects = (options.projects ?? ctx.config.reports.projects).map((item) => ({
+    id: String(item.id),
+    ...(item.name ? { name: item.name } : {}),
+    ...(item.abbr ? { abbr: item.abbr } : {}),
+  }));
+  if (projects.length === 0) {
+    throw new RedmineError('INVALID_ARGUMENT', '未指定统计项目', {
+      hint: '传 projects=[{id:"demo"}]，或在配置 reports.projects 里设定默认值',
+    });
+  }
+
+  const members = options.members ?? ctx.config.reports.members;
+  const memberRole = new Map<number, MemberRole>();
+  const memberName = new Map<number, string>();
+  for (const member of members) {
+    memberRole.set(member.user_id, member.role);
+    if (member.name) memberName.set(member.user_id, member.name);
+  }
+
+  const aliases = {
+    pending_test: options.statusAliases?.pending_test ?? ctx.config.reports.statusAliases.pending_test,
+    completed: options.statusAliases?.completed ?? ctx.config.reports.statusAliases.completed,
+  };
+
+  const statuses = (await metadataLoaders.allStatuses(ctx)) as IssueStatusRef[];
+  const completedIds = statusIdsByName(statuses, aliases.completed);
+  const pendingIds = statusIdsByName(statuses, aliases.pending_test);
+
+  const warnings: string[] = [];
+  if (completedIds.size === 0) {
+    warnings.push(`没有匹配到「已完成」状态（配置值：${aliases.completed.join('、')}），完成数将全部为 0`);
+  }
+  if (pendingIds.size === 0) {
+    warnings.push(
+      `没有匹配到「待测试」状态（配置值：${aliases.pending_test.join('、')}），研发归属将退回「首次转已完成」`,
+    );
+  }
+
+  const since = includePrev ? prevPeriod.start : period.start;
+  const maxIssues = options.maxIssues ?? 2_000;
+  const concurrency = Math.min(8, Math.max(1, options.concurrency ?? ctx.config.redmine.concurrency));
+
+  const seen = new Set<number>();
+  const ids: number[] = [];
+  let truncated = false;
+
+  for (const project of projects) {
+    const scanned = await fetchAllPages<number>(
+      async (offset, limit) => {
+        const payload = await ctx.client.getJson<{ issues?: unknown[]; total_count?: number }>(issuesPath(), {
+          project_id: project.id,
+          status_id: '*',
+          updated_on: `>=${since}`,
+          sort: 'updated_on:desc',
+          limit,
+          offset,
+        });
+        const pageIds = asArray(payload.issues)
+          .map((item) => asNumber(asRecord(item)?.id))
+          .filter((id): id is number => id !== undefined);
+        return { items: pageIds, total: asNumber(payload.total_count) ?? pageIds.length };
+      },
+      { maxItems: maxIssues },
+    );
+    if (scanned.truncated) truncated = true;
+    for (const id of scanned.items) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        ids.push(id);
+      }
+    }
+    if (ids.length >= maxIssues) {
+      truncated = true;
+      break;
+    }
+  }
+  if (truncated) {
+    warnings.push(`候选工单超过 ${maxIssues} 条已截断，统计可能不完整；可缩小周期或调大 max_issues`);
+  }
+
+  const details = await mapLimit(ids.slice(0, maxIssues), concurrency, async (id) => {
+    try {
+      return await getIssue(ctx, id, { include: ['journals'], journalLimit: 500 });
+    } catch {
+      return undefined;
+    }
+  });
+
+  const cur = { completed: 0 };
+  const prev = { completed: 0 };
+  const byProject = new Map<string, { name: string; cur: number; prev: number }>();
+  const byDeveloper = new Map<number, { cur: number; prev: number }>();
+  const byTester = new Map<number, { cur: number; prev: number }>();
+  const byTracker = new Map<string, { name: string; cur: number; prev: number }>();
+  const byPriority = new Map<string, { name: string; cur: number; prev: number }>();
+
+  for (const project of projects) {
+    byProject.set(project.id, { name: project.name ?? project.abbr ?? project.id, cur: 0, prev: 0 });
+  }
+
+  let missingJournals = 0;
+
+  for (const issue of details) {
+    if (!issue) continue;
+    const journals = [...(issue.journals ?? [])].sort((a, b) => a.created_on.localeCompare(b.created_on));
+    if (journals.length === 0) missingJournals += 1;
+
+    let firstPending: Transition | undefined;
+    let firstCompleted: Transition | undefined;
+    for (const journal of journals) {
+      for (const detail of journal.details ?? []) {
+        if (detail.property !== 'attr' || detail.name !== 'status_id') continue;
+        const newId = detail.new_value ? Number(detail.new_value) : Number.NaN;
+        if (!Number.isFinite(newId)) continue;
+        const transition: Transition = {
+          at: journal.created_on,
+          ...(journal.user?.id !== undefined ? { userId: journal.user.id } : {}),
+        };
+        if (!firstPending && pendingIds.has(newId)) firstPending = transition;
+        if (!firstCompleted && completedIds.has(newId)) firstCompleted = transition;
+      }
+      if (firstPending && firstCompleted) break;
+    }
+    if (!firstCompleted) continue;
+
+    const bucket = withinPeriod(firstCompleted.at, period)
+      ? cur
+      : withinPeriod(firstCompleted.at, prevPeriod)
+        ? prev
+        : undefined;
+    if (!bucket) continue;
+    bucket.completed += 1;
+
+    const projectKey = String(issue.project.id);
+    const projectBucket = byProject.get(projectKey) ?? { name: issue.project.name, cur: 0, prev: 0 };
+    if (bucket === cur) projectBucket.cur += 1;
+    else projectBucket.prev += 1;
+    byProject.set(projectKey, projectBucket);
+
+    const trackerKey = String(issue.tracker.id);
+    const trackerBucket = byTracker.get(trackerKey) ?? { name: issue.tracker.name, cur: 0, prev: 0 };
+    if (bucket === cur) trackerBucket.cur += 1;
+    else trackerBucket.prev += 1;
+    byTracker.set(trackerKey, trackerBucket);
+
+    const priorityKey = issue.priority ? String(issue.priority.id) : 'none';
+    const priorityBucket = byPriority.get(priorityKey) ?? {
+      name: issue.priority?.name ?? '未设置',
+      cur: 0,
+      prev: 0,
+    };
+    if (bucket === cur) priorityBucket.cur += 1;
+    else priorityBucket.prev += 1;
+    byPriority.set(priorityKey, priorityBucket);
+
+    const developerId =
+      firstPending?.userId !== undefined && memberRole.get(firstPending.userId) === '研发'
+        ? firstPending.userId
+        : firstCompleted.userId !== undefined && memberRole.get(firstCompleted.userId) === '研发'
+          ? firstCompleted.userId
+          : undefined;
+    if (developerId !== undefined) {
+      const entry = byDeveloper.get(developerId) ?? { cur: 0, prev: 0 };
+      if (bucket === cur) entry.cur += 1;
+      else entry.prev += 1;
+      byDeveloper.set(developerId, entry);
+    }
+
+    const testerId =
+      firstCompleted.userId !== undefined && memberRole.get(firstCompleted.userId) === '测试'
+        ? firstCompleted.userId
+        : undefined;
+    if (testerId !== undefined) {
+      const entry = byTester.get(testerId) ?? { cur: 0, prev: 0 };
+      if (bucket === cur) entry.cur += 1;
+      else entry.prev += 1;
+      byTester.set(testerId, entry);
+    }
+  }
+
+  if (missingJournals > 0) {
+    warnings.push(`${missingJournals} 个工单没有变更历史，无法判定完成时间，已跳过`);
+  }
+
+  const delta = (current: number, previous: number): number | null => {
+    if (previous === 0) return current === 0 ? 0 : null;
+    return Math.round(((current - previous) / previous) * 1000) / 10;
+  };
+
+  const toBuckets = (map: Map<string, { name: string; cur: number; prev: number }>): CompletionBucket[] =>
+    [...map.entries()]
+      .map(([key, value]) => ({
+        key,
+        name: value.name,
+        completed: value.cur,
+        delta_pct: delta(value.cur, value.prev),
+      }))
+      .sort((a, b) => b.completed - a.completed);
+
+  const toMemberBuckets = (map: Map<number, { cur: number; prev: number }>): CompletionMemberBucket[] =>
+    [...map.entries()]
+      .map(([userId, value]) => ({
+        user_id: userId,
+        name: memberName.get(userId) ?? String(userId),
+        role: memberRole.get(userId) ?? '研发',
+        completed: value.cur,
+        with_test: value.prev,
+      }))
+      .sort((a, b) => b.completed - a.completed);
+
+  const analysis: CompletionAnalysis = {
+    period,
+    totals: {
+      completed: cur.completed,
+      issues_scanned: details.filter(Boolean).length,
+      projects: projects.length,
+      members: members.length,
+    },
+    by_project: toBuckets(byProject),
+    by_developer: toMemberBuckets(byDeveloper),
+    by_tester: toMemberBuckets(byTester),
+    by_tracker: toBuckets(byTracker),
+    by_priority: toBuckets(byPriority),
+    prev_period: includePrev ? { period: prevPeriod, totals: { completed: prev.completed } } : null,
+    rules: {
+      attribution: '工单在周期内「第一次」被改为已完成类状态时计入；只看工单变更历史里的 status_id 变更',
+      developer: '第一次把状态改为待测试的研发成员；否则第一次改为已完成的研发成员',
+      tester: '把状态改为已完成的测试成员',
+    },
+    warnings,
+  };
+
+  return analysis;
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function table(headers: string[], rows: string[][]): string {
+  const head = headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('');
+  const body = rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('\n');
+  return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function deltaBadge(value: number | null): string {
+  if (value === null) return '<span class="badge warn">新增</span>';
+  if (value > 0) return `<span class="badge up">+${value}%</span>`;
+  if (value < 0) return `<span class="badge down">${value}%</span>`;
+  return '<span class="badge flat">持平</span>';
+}
+
+/** 渲染自包含 HTML（无外部请求），用于汇报 */
+export function renderCompletionHtml(
+  analysis: CompletionAnalysis,
+  options: { title?: string; baseUrl?: string } = {},
+): string {
+  const title = options.title ?? `工单完成情况 ${analysis.period.label}`;
+  const projectRows = analysis.by_project.map((bucket) => [
+    escapeHtml(bucket.name),
+    String(bucket.completed),
+    deltaBadge(bucket.delta_pct),
+  ]);
+  const developerRows = analysis.by_developer.map((member) => [
+    escapeHtml(member.name),
+    escapeHtml(member.role),
+    String(member.completed),
+  ]);
+  const testerRows = analysis.by_tester.map((member) => [
+    escapeHtml(member.name),
+    escapeHtml(member.role),
+    String(member.completed),
+  ]);
+  const trackerRows = analysis.by_tracker.map((bucket) => [escapeHtml(bucket.name), String(bucket.completed)]);
+  const priorityRows = analysis.by_priority.map((bucket) => [escapeHtml(bucket.name), String(bucket.completed)]);
+
+  const prevTotal = analysis.prev_period?.totals.completed ?? 0;
+  const prevDelta =
+    prevTotal === 0 ? null : Math.round(((analysis.totals.completed - prevTotal) / prevTotal) * 1000) / 10;
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f6f7f9; color: #1f2328; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 28px 0 10px; }
+  .meta { color: #6b7280; font-size: 13px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 20px 0; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 16px; }
+  .card .label { font-size: 12px; color: #6b7280; }
+  .card .value { font-size: 26px; font-weight: 600; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+  th, td { padding: 9px 12px; text-align: left; font-size: 13px; border-bottom: 1px solid #f0f1f3; }
+  th { background: #fafbfc; color: #4b5563; font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; }
+  .badge.up { background: #e7f6ec; color: #1a7f37; }
+  .badge.down { background: #fdecec; color: #b42318; }
+  .badge.flat { background: #eef0f3; color: #4b5563; }
+  .badge.warn { background: #fff4e5; color: #b26a00; }
+  .rules { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 18px; font-size: 13px; color: #4b5563; }
+  .rules li { margin: 4px 0; }
+  .warn-list { color: #b26a00; }
+</style>
+</head>
+<body>
+  <h1>${escapeHtml(title)}</h1>
+  <div class="meta">统计周期 ${escapeHtml(analysis.period.start)} ~ ${escapeHtml(analysis.period.end)} · 扫描工单 ${analysis.totals.issues_scanned} 个 · 生成于 ${new Date().toISOString()}</div>
+
+  <div class="cards">
+    <div class="card"><div class="label">周期内完成</div><div class="value">${analysis.totals.completed}</div></div>
+    <div class="card"><div class="label">上期完成</div><div class="value">${prevTotal}</div></div>
+    <div class="card"><div class="label">环比</div><div class="value">${deltaBadge(prevDelta)}</div></div>
+    <div class="card"><div class="label">参与成员</div><div class="value">${analysis.totals.members}</div></div>
+  </div>
+
+  <h2>项目分布</h2>
+  ${table(['项目', '完成数', '环比'], projectRows)}
+  <h2>研发完成</h2>
+  ${table(['成员', '角色', '完成数'], developerRows)}
+  <h2>测试验证</h2>
+  ${table(['成员', '角色', '完成数'], testerRows)}
+  <h2>按类型</h2>
+  ${table(['类型', '完成数'], trackerRows)}
+  <h2>按优先级</h2>
+  ${table(['优先级', '完成数'], priorityRows)}
+
+  <h2>口径说明</h2>
+  <div class="rules"><ul>
+    <li>${escapeHtml(analysis.rules.attribution)}</li>
+    <li>研发：${escapeHtml(analysis.rules.developer)}</li>
+    <li>测试：${escapeHtml(analysis.rules.tester)}</li>
+  </ul>
+  ${
+    analysis.warnings.length > 0
+      ? `<div class="warn-list">注意：<ul>${analysis.warnings.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>`
+      : ''
+  }
+  </div>
+</body>
+</html>
+`;
+}
+
+export interface RenderOptions {
+  analysis?: CompletionAnalysis;
+  outputPath?: string;
+  title?: string;
+}
+
+export interface RenderResult {
+  path: string;
+  bytes: number;
+  period: CompletionPeriod;
+}
+
+export async function renderCompletionReport(
+  ctx: AppContext,
+  options: RenderOptions & AnalyzeOptions,
+): Promise<RenderResult> {
+  const analysis = options.analysis ?? (await analyzeCompletion(ctx, options));
+  const html = renderCompletionHtml(analysis, {
+    ...(options.title ? { title: options.title } : {}),
+    baseUrl: ctx.config.redmine.baseUrl,
+  });
+
+  const filename = `issues-completion-${analysis.period.start}_${analysis.period.end}.html`;
+  const target = options.outputPath ?? join(ctx.config.reports.outputDir, filename);
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, html, 'utf8');
+
+  return { path: target, bytes: Buffer.byteLength(html), period: analysis.period };
+}

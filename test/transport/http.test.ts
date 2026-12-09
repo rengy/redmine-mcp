@@ -30,7 +30,7 @@ function testConfig(): AppConfig {
     },
     tools: {
       mode: 'read-only',
-      toolsets: ['discovery', 'metadata', 'projects', 'issues', 'attachments', 'wiki'],
+      toolsets: ['discovery', 'metadata', 'projects', 'issues', 'attachments', 'wiki', 'search', 'reports'],
     },
     policy: {
       allowedProjects: [],
@@ -76,7 +76,7 @@ describe('streamable http transport', () => {
     };
     expect(body.status).toBe('ok');
     expect(body.transport).toBe('http');
-    expect(body.tools).toBe(22);
+    expect(body.tools).toBe(25);
     expect(body.redmine.api_key_source).toBe('env');
     // 不能泄露密钥
     expect(JSON.stringify(body)).not.toContain('test-key');
@@ -127,7 +127,7 @@ describe('streamable http transport', () => {
     try {
       await client.connect(transport);
       const listed = await client.listTools();
-      expect(listed.tools).toHaveLength(22);
+      expect(listed.tools).toHaveLength(25);
 
       const result = await client.callTool({ name: 'redmine_get_service_info', arguments: {} });
       expect(result.isError).toBeFalsy();

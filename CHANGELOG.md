@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.1.0 开发中 · M3（2026-12-10）
+
+### 新增：搜索 3 + 报告 2 个工具
+
+- `redmine_search`（全站/项目内搜索，支持类型过滤、只搜标题、只搜未关闭）
+- `redmine_list_time_entries`、`redmine_create_time_entry`（工时查询与登记）
+- `redmine_analyze_completion`（周期完成情况聚合 + 环比）
+- `redmine_render_completion_report`（自包含单文件 HTML）
+
+工具总数：read-only **25** / standard **34** / full **39**。
+
+### 关键实现
+
+- **完成口径**：完成时间取自变更历史里「第一次把 status 改为已完成类状态」的那一刻，
+  状态名由 `reports.statusAliases` 配置并**按名称解析成 id**（不硬编码 12/5）；
+  研发归属优先取「第一次转待测试的研发成员」，否则退回「第一次转已完成的研发成员」
+- **归属规则随结果返回**（`rules` 字段），便于解释「某人为什么没算进去」
+- **环比**：同一批工单历史同时算出上一周期，`delta_pct` 在上期为 0 时返回 null（而不是除零）
+- **工时活动类型**：Redmine 强制要求 `activity_id`（缺省会 422），未显式传时自动取
+  `/enumerations/time_entry_activities.json` 里的默认/首个启用活动，并缓存
+- **HTML 报告**：内联样式、零外部请求（连工单链接都不打外链），可直接转 PDF
+
+### 真机验证（`scripts/smoke-reports.ts`）
+
+```
+search(冒烟, scope=demo)        → 命中 1741 条，本页 5 条
+list_time_entries(me)           → 5 条
+create_time_entry(dry_run)      → 只回请求体，不写库
+create_time_entry(1h)           → 写入成功
+list_time_entries(issue_id)     → 合计 1h
+analyze_completion(近 7 天)     → 完成 177 个，扫描 300 个工单
+render_completion_report        → 3851 字符 HTML，外部引用：无
+收尾                            → 冒烟工单置为「已拒绝」
+```
+
+### 测试
+
+新增 `test/unit/search-report.test.ts`（8 例：搜索/工时映射、工时活动缺省、完成口径、周期外、
+状态别名未命中告警、未指定项目、HTML 自包含），连同既有用例共 **80 例**全通过。
+
 ## 0.1.0 开发中 · M2（2026-12-10）
 
 ### 新增：附件 4 + Wiki 4 个工具
