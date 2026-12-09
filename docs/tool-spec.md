@@ -1,6 +1,7 @@
 # Redmine MCP 工具规格清单
 
 > 共 **41** 个工具，按 9 个 toolset 分组，按 3 个运行模式（`read-only` / `standard` / `full`）分层注册。
+> 默认只启用 8 个 toolset（`admin` 关闭），因此默认注册 34 个。
 > 所有工具名以 `redmine_` 为前缀（与 `jenkins-mcp` 命名风格一致），参数与返回字段统一 `snake_case`。
 > 端点路径均已在 `redmine.example.com` 只读实测（见 `api-compatibility.md` §4）。
 
@@ -10,7 +11,7 @@
 
 | 模式 | 可用工具数 | 说明 |
 |:--|--:|:--|
-| `read-only` | 26 | 只注册 `readOnlyHint: true` 的工具 |
+| `read-only` | 27 | 只注册 `readOnlyHint: true` 的工具 |
 | `standard`（默认） | 36 | + 非破坏性写操作（建/改/传/记工时/报告） |
 | `full` | 41 | + 破坏性操作（删除、批量改） |
 

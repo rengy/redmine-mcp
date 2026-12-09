@@ -41,6 +41,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Config schema check
+        run: npm run schema:check
+
       - name: Test
         run: npm test
 

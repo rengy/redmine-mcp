@@ -35,9 +35,11 @@
     "test:watch": "vitest",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "check": "npm run lint && npm run typecheck && npm run test",
+    "check": "npm run lint && npm run typecheck && npm run schema:check && npm run test",
     "smoke": "tsx scripts/smoke.ts",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "schema:generate": "tsx scripts/generate-config-schema.ts",
+    "schema:check": "tsx scripts/generate-config-schema.ts --check"
   },
   "dependencies": {
     "@modelcontextprotocol/express": "^2.0.2",

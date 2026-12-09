@@ -2,6 +2,8 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import type { AppContext } from '../app.js';
 import type { AppConfig, Mode } from '../config/schema.js';
 import { RedmineError } from '../redmine/errors.js';
+import { listCustomFieldsTool } from './admin/list-custom-fields.js';
+import { listQueriesTool } from './admin/list-queries.js';
 import { deleteAttachmentTool } from './attachments/delete-attachment.js';
 import { downloadAttachmentTool } from './attachments/download-attachment.js';
 import { getAttachmentTool } from './attachments/get-attachment.js';
@@ -98,6 +100,9 @@ const ALL_TOOLS: ToolDefinition[] = [
   // reports
   analyzeCompletionTool,
   renderCompletionReportTool,
+  // admin（默认 toolset 不启用）
+  listCustomFieldsTool,
+  listQueriesTool,
 ];
 
 const MODE_RANK: Record<Mode, number> = { 'read-only': 0, standard: 1, full: 2 };

@@ -2,7 +2,7 @@
 
 An MCP (Model Context Protocol) server that allows AI agents to interact with Redmine project management data.
 
-> 状态：**P0 + M1 + M2 + M3 已实现**（39 个工具，stdio + streamable-http），`npm run check` 与四套真机冒烟全绿。设计与验证文档见 `docs/`。
+> 状态：**全部里程碑已完成**（41 个工具，stdio + streamable-http），`npm run check` 与四套真机冒烟全绿。设计与验证文档见 `docs/`。
 
 ## 目标形态
 
@@ -34,9 +34,9 @@ npx @fzdz/redmine-mcp --print-tools
 | 层 | 内容 |
 |:--|:--|
 | 传输 | stdio + streamable-http（`/mcp` + `/healthz`，可选 Bearer 鉴权与 CORS 白名单） |
-| 工具 | 39 个：`discovery`(3) + `metadata`(4) + `projects`(6) + `issues`(13) + `attachments`(4) + `wiki`(4) + `search`(3) + `reports`(2)；按模式注册 25 / 34 / 39 |
+| 工具 | 41 个：`discovery`(3) + `metadata`(4) + `projects`(6) + `issues`(13) + `attachments`(4) + `wiki`(4) + `search`(3) + `reports`(2) + `admin`(2)；按模式注册 27 / 36 / 41，默认 8 个 toolset 注册 34 个 |
 | 自检 | `--print-tools`、`--dry-run`、`--probe`、`redmine_get_service_info`、`redmine_probe_connection` |
-| 测试 | `npm test`（80 个用例：client/配置/分页/缓存/DTO/写服务/确认令牌/路径安全/附件/Wiki/搜索/报告/双传输握手） |
+| 测试 | `npm test`（84 个用例：client/配置/分页/缓存/DTO/写服务/确认令牌/路径安全/附件/Wiki/搜索/报告/管理/双传输握手） |
 | 冒烟 | `smoke.ts`（只读 11 步）+ `smoke-write.ts`（工单写 10 步）+ `smoke-files.ts`（附件与 Wiki 15 步）+ `smoke-reports.ts`（搜索/工时/报告 8 步），均自动收尾 |
 
 ```bash

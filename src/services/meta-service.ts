@@ -1,6 +1,14 @@
 import type { AppContext } from '../app.js';
-import type { Page, Priority, Status, Tracker, User } from '../contracts/types.js';
-import { asArray, asNumber, mapPriority, mapStatus, mapTracker, mapUser } from '../redmine/dto.js';
+import type { CustomFieldDefinition, Page, Priority, Status, Tracker, User } from '../contracts/types.js';
+import {
+  asArray,
+  asNumber,
+  mapCustomFieldDefinition,
+  mapPriority,
+  mapStatus,
+  mapTracker,
+  mapUser,
+} from '../redmine/dto.js';
 import { STATIC_PATHS } from '../redmine/paths.js';
 import { envelope } from './pagination.js';
 
@@ -101,3 +109,33 @@ export async function listUsers(ctx: AppContext, options: ListUsersOptions): Pro
 
 /** 供 get_project_context 复用，避免重复请求 */
 export const metadataLoaders = { allTrackers, allStatuses, allPriorities };
+
+export interface ListCustomFieldsOptions {
+  customizedType?: string;
+  nameLike?: string;
+}
+
+/**
+ * 全局自定义字段（需要管理员）。非管理员会收到 403，由工具层降级为 supported:false。
+ */
+export async function listCustomFields(
+  ctx: AppContext,
+  options: ListCustomFieldsOptions = {},
+): Promise<Page<CustomFieldDefinition>> {
+  const payload = await ctx.client.getJson<{ custom_fields?: unknown[] }>(STATIC_PATHS.customFields);
+  const fields = asArray(payload.custom_fields).flatMap((item) => {
+    const mapped = mapCustomFieldDefinition(item);
+    return mapped ? [mapped] : [];
+  });
+
+  const needle = options.nameLike?.toLowerCase();
+  const items = fields.filter((field) => {
+    if (options.customizedType && field.customized_type && field.customized_type !== options.customizedType) {
+      return false;
+    }
+    if (needle && !field.name.toLowerCase().includes(needle)) return false;
+    return true;
+  });
+
+  return envelope({ items, totalCount: items.length, offset: 0, limit: items.length || 1 });
+}

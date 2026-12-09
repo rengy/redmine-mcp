@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.1.0（2026-12-10）
+
+全部里程碑完成：**41 个工具**（read-only 27 / standard 36 / full 41），stdio + streamable-http 双传输。
+
+### M4 内容
+
+- **admin toolset（2）**：`redmine_list_custom_fields`（非管理员 403 时降级为 `supported:false`
+  并提示改用 `redmine_get_project(include=["issue_custom_fields"])`）、`redmine_list_queries`
+  （只列不应用：实测 `?query_id=` 要么 404、要么结果恒 0）
+- **config.schema.json 改为由 zod 生成**：`scripts/generate-config-schema.ts`，
+  新增 `npm run schema:generate` / `schema:check`，`check` 与 CI 都会校验是否漂移；
+  从此 schema 与 `src/config/schema.ts` 单一事实来源一致
+- 文档与计数全面对齐（README / tool-spec / design / CHANGELOG），`docs/contracts/` 与实现保持一致
+
+### 最终测试与冒烟
+
+| 项 | 结果 |
+|:--|:--|
+| `npm run check`（lint + typecheck + schema:check + test） | 全绿 |
+| 单元/传输测试 | **84 例**，10 个文件 |
+| `scripts/smoke.ts`（只读 11 步） | 全通过 |
+| `scripts/smoke-write.ts`（工单写 10 步） | 全通过 |
+| `scripts/smoke-files.ts`（附件与 Wiki 15 步） | 全通过 |
+| `scripts/smoke-reports.ts`（搜索/工时/报告 8 步） | 全通过 |
+
+### 已知限制
+
+- `delete_issues` / `delete_wiki_pages` 在当前测试账号下无权限（403），删除类工具只做了确认流程与错误映射验证；
+- `custom_fields` 需要管理员，默认 toolset 不启用 admin，且非管理员会降级；
+- 保存的查询无法通过 API 应用（Redmine 行为，非本服务限制）；
+- OAuth2 / Webhooks / Reactions / `X-Redmine-Switch-User` 未实现（见 `docs/api-compatibility.md` §3.5）。
+
 ## 0.1.0 开发中 · M3（2026-12-10）
 
 ### 新增：搜索 3 + 报告 2 个工具

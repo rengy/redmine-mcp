@@ -274,7 +274,7 @@ export function selectTools(config: AppConfig): ToolDefinition[] {
 
 ### 6.2 模式与工具集
 
-- 模式：`read-only`(26) / `standard`(36，默认) / `full`(41)；
+- 模式：`read-only`(27) / `standard`(36，默认) / `full`(41)；`admin` 不在默认 toolset 里，默认注册 34 个。
 - 工具集：`discovery`、`metadata`、`projects`、`issues`、`attachments`、`wiki`、`search`、`reports` 默认开；`admin` 需显式开启。
 
 `--print-tools` 与 `/healthz` 的计数都来自同一个 `selectTools`，保证"看到的 == 注册的"。
@@ -420,8 +420,8 @@ export function selectTools(config: AppConfig): ToolDefinition[] {
 
 - `transports/http.ts`、`infra/confirm-token.ts`、`infra/paths.ts`、配置校验与 `config.schema.json` 生成；
 - 单测（client MockAgent、config、registry、service 策略、format）+ 传输测试（stdio 子进程、http 真端口）；
-- 文档、CHANGELOG、`npm pack --dry-run`。
-- **验收**：`npm run check` 全绿；`npx @fzdz/redmine-mcp --print-tools` 可用；HTTP 模式下 `/healthz` 免鉴权、无 token 401、`GET /mcp` 405。
+- 文档、CHANGELOG、`npm pack --dry-run`、`config.schema.json` 由 zod 生成并纳入 `check`。
+- **验收**：`npm run check` 全绿；`npx @fzdz/redmine-mcp --print-tools` 可用；HTTP 模式下 `/healthz` 免鉴权、无 token 401、`GET /mcp` 405。（已完成）
 
 合计约 **8.5 人日**（不含真机联调排障余量）。
 
