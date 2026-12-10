@@ -17,7 +17,7 @@ npx @fzdz/redmine-mcp --print-tools
 | 文档 | 内容 |
 |:--|:--|
 | [docs/design.md](docs/design.md) | 总体设计：架构分层、传输、配置、运行模式、行为规范、实施计划与测试方案 |
-| [docs/tool-spec.md](docs/tool-spec.md) | 41 个 MCP 工具的参数 / 端点 / 返回 / 错误，以及与现有技能命令的覆盖映射 |
+| [docs/tool-spec.md](docs/tool-spec.md) | 46 个 MCP 工具的参数 / 端点 / 返回 / 错误，以及与现有技能命令的覆盖映射 |
 | [docs/api-compatibility.md](docs/api-compatibility.md) | Redmine 版本判定证据链、6.0.x / 6.1.x / 7.0.1 差异、兼容性矩阵、升级路径 |
 | [docs/redmine-skill-api-inventory.md](docs/redmine-skill-api-inventory.md) | `plugins/redmine/skills/redmine` 脚本的 REST 端点与字段逆向（含已知缺陷） |
 | [docs/cache-design.md](docs/cache-design.md) | 持久缓存：表结构、时间线派生规则、刷新/失效/直连策略与实施记录 |
@@ -51,6 +51,62 @@ npx tsx scripts/smoke-reports.ts               # 真机搜索/工时/完成情�
 npx tsx scripts/smoke-cache.ts                 # 真机缓存同步与报告校验（REDMINE_MCP_CACHE_PATH 可指定目录）
 npx tsx scripts/monthly-report.ts --month 2026-11  # 生成多周期 HTML 月报（默认输出 tmp/reports/）
 ```
+
+## 常见工作流
+
+> 工具描述只讲能力，具体编排放在这里。模型按需照做即可。
+
+**1. 第一次接入**
+
+```
+redmine_probe_connection          # 身份、权限、可用能力
+redmine_get_project_context       # 建单/筛选前一次取齐 tracker/status/priority/category/member
+```
+
+**2. 查工单**
+
+```
+redmine_list_issues(project, status, assigned_to, keyword…)   # 列表 + pagination.next_offset
+redmine_get_issue(id, include=[journals, children, relations, attachments])   # 详情
+redmine_get_issues(ids)           # 批量，单批 ≤100
+```
+
+**3. 建单并挂附件**
+
+```
+redmine_upload_file(path) → token
+redmine_create_issue(project, subject, description, uploads=[{token, filename}])
+（更新工单时把 token 放进 redmine_update_issue 的 uploads）
+```
+
+**4. 改状态 / 加评论**
+
+```
+redmine_get_issue(id)             # 先看 allowed_statuses
+redmine_update_issue(id, status=…, notes=…)   # 改字段 + 追加评论
+redmine_add_issue_note(id, notes)             # 只加评论，不碰其它字段
+```
+
+**5. 破坏性操作**
+
+```
+第一次调用 → 返回 confirmation_required + preview + token
+把 preview 给用户看 → 同意后带 confirm_token 再调一次
+```
+
+**6. 完成情况统计 / 月报**
+
+```
+redmine_sync_cache(projects, start, end)   # 首次或数据缺口较大时同步
+redmine_analyze_completion(start, end, projects)    # 秒级返回聚合结果
+redmine_render_completion_report(analysis, compare_start, compare_end)   # 自包含 HTML
+```
+
+**7. 正文格式**
+
+用 CommonMark（标题、粗斜体、表格、代码块、任务清单、`> [!NOTE]` 告警块）；
+单换行即换行；引用工单写 ` #123`、提及写 `@login `，前面留空格才自动成链；
+`{{宏}}` 与 `:emoji:` 不生效。详见 [docs/markdown-support.md](docs/markdown-support.md)。
 
 ## 目标环境
 

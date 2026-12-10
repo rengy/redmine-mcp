@@ -24,9 +24,7 @@ const inputSchema = z.object({
 export const getProjectTool: ToolDefinition = {
   name: 'redmine_get_project',
   title: '项目详情',
-  description:
-    '读取单个项目的详情，可按需附带工单类型、类别、自定义字段与已启用模块。' +
-    '创建或筛选工单前如果只需要一个项目，用它；需要一次性拿齐建单上下文请用 redmine_get_project_context。',
+  description: '单个项目的详情，可附带类型、类别、自定义字段与已启用模块。',
   toolset: 'projects',
   minMode: 'read-only',
   inputSchema,

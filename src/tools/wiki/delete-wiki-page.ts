@@ -15,9 +15,7 @@ const inputSchema = z.object({
 export const deleteWikiPageTool: ToolDefinition = {
   name: 'redmine_delete_wiki_page',
   title: '删除 Wiki 页面',
-  description:
-    '删除 Wiki 页面及其全部历史版本（不可恢复）。只在 full 模式注册；策略要求确认时先返回 confirmation_required，' +
-    '把 preview 给用户确认后再带 confirm_token 重试。',
+  description: '删除 Wiki 页面及其历史（不可恢复），需二次确认。',
   toolset: 'wiki',
   minMode: 'full',
   inputSchema,

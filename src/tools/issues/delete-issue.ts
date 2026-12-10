@@ -14,9 +14,7 @@ const inputSchema = z.object({
 export const deleteIssueTool: ToolDefinition = {
   name: 'redmine_delete_issue',
   title: '删除工单',
-  description:
-    '删除工单（不可恢复）。只在 full 模式注册，且策略要求确认时先返回 confirmation_required。' +
-    '当前测试账号在 demo 项目没有 delete_issues 权限，调用会返回 PERMISSION_DENIED —— 这正是预期行为，请如实转述。',
+  description: '删除工单（不可恢复），需二次确认。',
   toolset: 'issues',
   minMode: 'full',
   inputSchema,

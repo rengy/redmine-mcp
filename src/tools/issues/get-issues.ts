@@ -20,9 +20,7 @@ const inputSchema = z.object({
 export const getIssuesTool: ToolDefinition = {
   name: 'redmine_get_issues',
   title: '批量取工单',
-  description:
-    '按 id 列表批量读取工单摘要（用 issue_id 过滤器，每批 100；超出自动分批）。' +
-    '需要 journals 等列表接口不支持的 include 时会自动退化为逐条读取并并发执行，返回里会给出 requests 计数与缺失 id。',
+  description: '按 id 批量取工单，单批最多 100 个。',
   toolset: 'issues',
   minMode: 'read-only',
   inputSchema,

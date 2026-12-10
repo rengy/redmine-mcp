@@ -13,9 +13,7 @@ const inputSchema = z.object({
 export const deleteIssueRelationTool: ToolDefinition = {
   name: 'redmine_delete_issue_relation',
   title: '删除工单关联',
-  description:
-    '删除一条工单关联。破坏性操作，只在 full 模式注册；策略要求确认时会先返回 confirmation_required，' +
-    '把 preview 给用户确认后再带 confirm_token 重试。',
+  description: '删除工单关联（不可恢复），需二次确认。',
   toolset: 'issues',
   minMode: 'full',
   inputSchema,

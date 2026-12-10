@@ -14,9 +14,7 @@ const inputSchema = z.object({
 export const addIssueNoteTool: ToolDefinition = {
   name: 'redmine_add_issue_note',
   title: '追加工单评论',
-  description:
-    '只追加工单评论，不修改其它字段。与 redmine_update_issue 分开是为了让"加评论"这类高频操作不会误改状态或指派，' +
-    '也便于在变更历史里追溯。',
+  description: '只追加工单评论，不修改其它字段。',
   toolset: 'issues',
   minMode: 'standard',
   inputSchema,

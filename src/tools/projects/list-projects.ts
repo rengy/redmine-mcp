@@ -9,7 +9,7 @@ const inputSchema = z.object({
   identifier: z.string().optional().describe('项目 identifier，精确匹配；给了它就不再翻页'),
   name_like: z.string().optional().describe('按名称/identifier 模糊过滤（本地匹配，会先扫描最多 500 个项目）'),
   status: z.number().int().optional().describe('1=在用 5=已关闭 9=已归档'),
-  limit: z.number().int().min(1).max(100).default(100).describe('每页条数，上限 100（服务端硬上限）'),
+  limit: z.number().int().min(1).max(100).default(100).describe('每页条数，上限 100'),
   offset: z.number().int().min(0).optional().describe('起始偏移'),
   page: z.number().int().min(1).optional().describe('页码，与 offset 二选一'),
 });
@@ -17,9 +17,7 @@ const inputSchema = z.object({
 export const listProjectsTool: ToolDefinition = {
   name: 'redmine_list_projects',
   title: '项目列表',
-  description:
-    '分页列出可见项目（id、identifier、名称、状态、父项目）。' +
-    '注意：不传 limit 时服务端只返回 25 条，本工具默认取 100；精确匹配请用 identifier 参数。',
+  description: '分页列出可见项目（id、identifier、名称、父项目）。',
   toolset: 'projects',
   minMode: 'read-only',
   inputSchema,

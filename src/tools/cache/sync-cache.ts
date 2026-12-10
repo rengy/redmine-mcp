@@ -8,7 +8,7 @@ const inputSchema = z.object({
   projects: z.array(z.string()).optional().describe('要同步的项目（id 或 identifier）；缺省用配置 reports.projects'),
   start: z.string().optional().describe('统计窗口开始 YYYY-MM-DD；缺省按 syncWindowDays 回推'),
   end: z.string().optional().describe('统计窗口结束 YYYY-MM-DD；缺省今天'),
-  full: z.boolean().default(false).describe('忽略水位，从 start 起重扫（用于修复）'),
+  full: z.boolean().default(false).describe('忽略已同步进度，从 start 起重扫'),
   max_issues: z.number().int().min(10).max(50000).optional().describe('本次最多处理多少工单'),
   concurrency: z.number().int().min(1).max(8).optional(),
 });
@@ -16,10 +16,7 @@ const inputSchema = z.object({
 export const syncCacheTool: ToolDefinition = {
   name: 'redmine_sync_cache',
   title: '同步缓存',
-  description:
-    '把指定项目在时间窗口内的工单增量同步到本地缓存，并重算「首次转待测试 / 首次转关闭」时间线。' +
-    '同步只读取 Redmine（用 updated_on 水位挑变化的工单，再逐条拉详情），不修改任何 Redmine 数据。' +
-    '报告前如果覆盖不足，本工具会自动被调用一次。',
+  description: '把指定项目的工单同步到本地缓存，供统计与报告使用。',
   toolset: 'cache',
   minMode: 'standard',
   inputSchema,

@@ -15,10 +15,7 @@ const inputSchema = z.object({
 export const listQueriesTool: ToolDefinition = {
   name: 'redmine_list_queries',
   title: '保存的查询列表',
-  description:
-    '列出 Web 端保存的查询（视图）。注意：Redmine 的 REST API 无法应用这些查询 —— ' +
-    '实测 ?query_id= 要么 404、要么结果恒为 0，因此本工具只用于「告诉用户系统里有哪些视图」，' +
-    '需要复现筛选请改用具名参数（project/tracker/status/assigned_to 等）。',
+  description: '列出系统里保存的查询（视图）；只能列出与参考，不能直接套用其筛选条件。',
   toolset: 'admin',
   minMode: 'read-only',
   inputSchema,

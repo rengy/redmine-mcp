@@ -13,9 +13,7 @@ const inputSchema = z.object({
 export const probeConnectionTool: ToolDefinition = {
   name: 'redmine_probe_connection',
   title: '探测连接与版本',
-  description:
-    '连接 Redmine 校验身份与权限，并推断版本下界与能力（能否读 custom_fields、wiki 是否带 project、limit 上限）。' +
-    '只读、可安全重复调用；首次使用或排障时先调用它，再决定用哪些字段与写法。',
+  description: '校验身份、权限与可用能力；首次使用或排障时先调用。',
   toolset: 'discovery',
   minMode: 'read-only',
   inputSchema,

@@ -28,9 +28,7 @@ const inputSchema = z.object({
 export const getIssueTool: ToolDefinition = {
   name: 'redmine_get_issue',
   title: '工单详情',
-  description:
-    '读取单个工单的完整信息：基础字段、描述、自定义字段，以及按需附带的变更历史、子任务、关联、附件、关注者、可切换状态。' +
-    'allowed_statuses 反映工作流，改状态前应先看它。',
+  description: '单个工单的完整信息，可按需附带历史、子任务、关联、附件、关注者与可切换状态。',
   toolset: 'issues',
   minMode: 'read-only',
   inputSchema,

@@ -14,9 +14,7 @@ const inputSchema = z.object({
 export const getWikiPageTool: ToolDefinition = {
   name: 'redmine_get_wiki_page',
   title: '读取 Wiki 页面',
-  description:
-    '按项目与标题读取 Wiki 页面的正文与元信息，可指定历史版本。标题是平铺字符串，页面层级由 parent_title 表达。' +
-    '正文超过 max_chars 会截断，并在返回值里给出总长度。',
+  description: '按标题读取 Wiki 正文与元信息，可指定历史版本。',
   toolset: 'wiki',
   minMode: 'read-only',
   inputSchema,

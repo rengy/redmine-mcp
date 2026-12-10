@@ -13,9 +13,7 @@ const inputSchema = z.object({
 export const deleteAttachmentTool: ToolDefinition = {
   name: 'redmine_delete_attachment',
   title: '删除附件',
-  description:
-    '删除工单或 Wiki 上的附件（不可恢复）。只在 full 模式注册；策略要求确认时先返回 confirmation_required。' +
-    '若只是想从工单上移除附件引用，redmine_update_issue 的 deleted_attachment_ids 也能做到。',
+  description: '删除附件（不可恢复），需二次确认。',
   toolset: 'attachments',
   minMode: 'full',
   inputSchema,

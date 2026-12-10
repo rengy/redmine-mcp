@@ -26,9 +26,7 @@ const inputSchema = z.object({
 export const createIssueRelationTool: ToolDefinition = {
   name: 'redmine_create_issue_relation',
   title: '创建工单关联',
-  description:
-    '在两个工单之间建立关联。precedes/follows 表示排期先后，需要 delay 天数；blocks/blocked 表示阻塞关系。' +
-    '重复创建同一关系会返回 422。',
+  description: '在两个工单之间建立关联，前置/后续可带 delay 天数。',
   toolset: 'issues',
   minMode: 'standard',
   inputSchema,

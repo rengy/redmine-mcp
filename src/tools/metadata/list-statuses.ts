@@ -11,9 +11,7 @@ const inputSchema = z.object({
 export const listStatusesTool: ToolDefinition = {
   name: 'redmine_list_statuses',
   title: '状态列表',
-  description:
-    '列出全部工单状态（id、名称、是否已关闭）。改状态前用它确认 status_id；' +
-    '某工单实际可切换的状态还要看 redmine_get_issue 返回的 allowed_statuses（受工作流约束）。',
+  description: '工单状态列表（含是否已关闭）；改状态前用来选 status_id。',
   toolset: 'metadata',
   minMode: 'read-only',
   inputSchema,

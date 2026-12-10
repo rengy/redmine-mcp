@@ -22,9 +22,7 @@ const inputSchema = z.object({
 export const getIssueJournalsTool: ToolDefinition = {
   name: 'redmine_get_issue_journals',
   title: '工单变更历史',
-  description:
-    '分页读取工单的变更历史（评论 + 字段变更），支持按人、时间与类型过滤，可正序/倒序。' +
-    '审计「谁在什么时候把状态改成了什么」时用它；只要少量历史时 redmine_get_issue 的 include=journals 更省。',
+  description: '分页读工单变更历史（评论与字段变更），可按人、时间、类型过滤。',
   toolset: 'issues',
   minMode: 'read-only',
   inputSchema,

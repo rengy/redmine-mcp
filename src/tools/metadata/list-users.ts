@@ -6,7 +6,7 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  name: z.string().optional().describe('按姓名/登录名模糊搜索（服务端过滤）'),
+  name: z.string().optional().describe('按姓名或登录名模糊搜索'),
   group_id: z.number().int().positive().optional().describe('限定某个用户组'),
   status: z.number().int().min(1).max(3).optional().describe('1=激活 2=注册未激活 3=锁定'),
   limit: z.number().int().min(1).max(100).default(25).describe('每页条数，上限 100'),
@@ -17,9 +17,7 @@ const inputSchema = z.object({
 export const listUsersTool: ToolDefinition = {
   name: 'redmine_list_users',
   title: '用户列表',
-  description:
-    '按姓名或组查询用户，返回 id、登录名、显示名、邮箱、是否管理员。用于把「张三」换算成 assigned_to_id。' +
-    '非管理员账号可能看不到邮箱等字段，缺失属正常。',
+  description: '按姓名或组查用户，把「张三」换算成 assigned_to_id。',
   toolset: 'metadata',
   minMode: 'read-only',
   inputSchema,

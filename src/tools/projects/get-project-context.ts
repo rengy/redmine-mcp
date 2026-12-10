@@ -14,9 +14,7 @@ const inputSchema = z.object({
 export const getProjectContextTool: ToolDefinition = {
   name: 'redmine_get_project_context',
   title: '项目上下文（建单前取数）',
-  description:
-    '一次取齐某项目的建单上下文：项目信息、工单类型（含默认状态与可用字段）、全部状态、优先级、类别、自定义字段、成员。' +
-    '创建工单前优先用它，避免连续调用 5~6 个列表工具；结果会按元数据缓存复用。',
+  description: '一次取齐建单上下文：类型、状态、优先级、类别、自定义字段、成员。',
   toolset: 'projects',
   minMode: 'read-only',
   inputSchema,

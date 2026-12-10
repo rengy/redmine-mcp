@@ -12,9 +12,7 @@ const inputSchema = z.object({
 export const listIssueCategoriesTool: ToolDefinition = {
   name: 'redmine_list_issue_categories',
   title: '工单类别列表',
-  description:
-    '列出项目的工单类别（issue category），用于创建/更新工单时填 category_id。' +
-    '类别是项目级资源，必须走嵌套路由，全局查询不存在。',
+  description: '项目的工单类别，用于填 category_id。',
   toolset: 'projects',
   minMode: 'read-only',
   inputSchema,

@@ -22,7 +22,7 @@ const inputSchema = z.object({
 export const listTimeEntriesTool: ToolDefinition = {
   name: 'redmine_list_time_entries',
   title: '工时列表',
-  description: '按项目、工单、成员、日期与活动类型查询已登记的工时记录。',
+  description: '按项目、工单、成员、日期与活动类型查已登记工时。',
   toolset: 'search',
   minMode: 'read-only',
   inputSchema,

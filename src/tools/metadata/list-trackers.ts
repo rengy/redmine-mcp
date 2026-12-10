@@ -11,9 +11,7 @@ const inputSchema = z.object({
 export const listTrackersTool: ToolDefinition = {
   name: 'redmine_list_trackers',
   title: '工单类型列表',
-  description:
-    '列出全部工单类型（tracker），包含每个类型的新建默认状态 default_status 与可用标准字段 enabled_standard_fields。' +
-    '创建工单前用它确认 tracker_id；enabled_standard_fields 决定该类型是否允许指派、设类别、设目标版本。',
+  description: '工单类型列表，含默认状态与可用字段；建单前用来选 tracker_id。',
   toolset: 'metadata',
   minMode: 'read-only',
   inputSchema,

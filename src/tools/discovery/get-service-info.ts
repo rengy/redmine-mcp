@@ -10,9 +10,7 @@ const inputSchema = z.object({});
 export const getServiceInfoTool: ToolDefinition = {
   name: 'redmine_get_service_info',
   title: '服务信息',
-  description:
-    '返回本 MCP 服务的本地状态：Redmine 地址、认证来源、传输方式、运行模式、已启用工具集与注册工具数、元数据缓存命中情况。' +
-    '纯本地、不联网，用于解释「为什么某个工具不存在」。',
+  description: '查看本服务状态：服务地址、运行模式与已启用工具集；纯本地，不联网。',
   toolset: 'discovery',
   minMode: 'read-only',
   inputSchema,

@@ -13,9 +13,7 @@ const inputSchema = z.object({
 export const listIssueRelationsTool: ToolDefinition = {
   name: 'redmine_list_issue_relations',
   title: '工单关联列表',
-  description:
-    '列出一个工单的所有关联（relates/duplicates/blocks/precedes 等），可展开对端工单摘要。' +
-    'relation_type 的含义：blocks=本单阻塞对方，blocked=本单被对方阻塞，precedes/follows 带 delay 天数。',
+  description: '工单的全部关联（关联、重复、阻塞、前置），可展开对端摘要。',
   toolset: 'issues',
   minMode: 'read-only',
   inputSchema,

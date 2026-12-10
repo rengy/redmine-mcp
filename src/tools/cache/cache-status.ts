@@ -9,9 +9,7 @@ const inputSchema = z.object({});
 export const cacheStatusTool: ToolDefinition = {
   name: 'redmine_cache_status',
   title: '缓存状态',
-  description:
-    '查看本地持久缓存的状态：库文件、大小、工单/评论/状态变更行数、各项目的同步水位与覆盖区间。' +
-    '不访问 Redmine。缓存关闭或当前 Node 不支持 node:sqlite 时返回 available:false 与原因。',
+  description: '查看本地缓存状态与各项目的覆盖区间。',
   toolset: 'cache',
   minMode: 'read-only',
   inputSchema,

@@ -11,8 +11,7 @@ const inputSchema = z.object({
 export const getAttachmentTool: ToolDefinition = {
   name: 'redmine_get_attachment',
   title: '附件元数据',
-  description:
-    '读取附件元数据（文件名、大小、MIME、作者、时间、下载链接），不下载内容。下载用 redmine_download_attachment。',
+  description: '附件元数据（名称、大小、类型、作者、下载链接），不下载内容。',
   toolset: 'attachments',
   minMode: 'read-only',
   inputSchema,

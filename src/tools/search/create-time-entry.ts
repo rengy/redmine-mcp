@@ -17,9 +17,7 @@ const inputSchema = z.object({
 export const createTimeEntryTool: ToolDefinition = {
   name: 'redmine_create_time_entry',
   title: '登记工时',
-  description:
-    '给工单或项目登记工时。issue_id 与 project 至少提供一个；记到工单时会按其所属项目做写策略校验。' +
-    '支持 dry_run 预演。',
+  description: '给工单或项目登记工时，支持 dry_run 预演。',
   toolset: 'search',
   minMode: 'standard',
   inputSchema,

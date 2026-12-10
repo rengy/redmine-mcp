@@ -38,11 +38,7 @@ const inputSchema = z.object({
 export const analyzeCompletionTool: ToolDefinition = {
   name: 'redmine_analyze_completion',
   title: '完成情况分析',
-  description:
-    '统计指定周期内的工单完成情况：项目分布、研发/测试人员完成数、类型与优先级分布，以及与上一周期的环比。' +
-    '口径为「首次转关闭」（已完成 + 已拒绝），时间取自变更历史里第一次改为关闭状态的那一刻；' +
-    '人员归属优先用 reports.members，其次用用户字段「岗位类别」，都没有时退化为按动作推断，规则会随结果一起返回。' +
-    '优先读取本地缓存（必要时自动补同步），缓存不可用时降级为直连现算。只读，不会修改任何数据。',
+  description: '统计周期内关单情况：项目、人员、类型分布与环比；口径为首次转关闭（含已拒绝）。',
   toolset: 'reports',
   minMode: 'read-only',
   inputSchema,

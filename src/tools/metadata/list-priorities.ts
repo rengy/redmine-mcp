@@ -11,7 +11,7 @@ const inputSchema = z.object({
 export const listPrioritiesTool: ToolDefinition = {
   name: 'redmine_list_priorities',
   title: '优先级列表',
-  description: '列出工单优先级（id、名称、是否默认、是否启用）。创建或更新工单时用 priority_id 指定。',
+  description: '优先级列表，用于指定 priority_id。',
   toolset: 'metadata',
   minMode: 'read-only',
   inputSchema,

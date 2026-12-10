@@ -41,13 +41,13 @@ const inputSchema = z.object({
     .describe('作者 id 或 me'),
   created_on: z.string().optional().describe('创建时间：>=2026-01-01 / <=2026-12-31 / ><2026-01-01|2026-06-30'),
   updated_on: z.string().optional().describe('更新时间，语法同上'),
-  keyword: z.string().optional().describe('标题关键词（服务端 subject=~ 模糊匹配）'),
+  keyword: z.string().optional().describe('标题关键词，模糊匹配'),
   sort: z.string().default('updated_on:desc,id').describe('排序，例如 priority:desc,updated_on:desc'),
   include: z
     .array(z.enum(['attachments', 'relations']))
     .default([])
     .describe('列表接口只支持 attachments / relations；journals 等请用 redmine_get_issue'),
-  limit: z.number().int().min(1).max(500).default(25).describe('返回条数，>100 会自动分片请求'),
+  limit: z.number().int().min(1).max(500).default(25).describe('返回条数'),
   offset: z.number().int().min(0).optional(),
   page: z.number().int().min(1).optional(),
 });
@@ -55,10 +55,7 @@ const inputSchema = z.object({
 export const listIssuesTool: ToolDefinition = {
   name: 'redmine_list_issues',
   title: '工单列表',
-  description:
-    '按项目、状态、指派人、类型、类别、优先级、版本、时间范围、标题关键词分页查询工单。' +
-    '返回分页信封（total_count/has_more/next_offset），limit>100 时自动分片并给出实际请求次数。' +
-    '只支持标准具名参数，不要自行拼 f[]/op[] 过滤器（服务端会 500）。',
+  description: '按项目、状态、指派、类型、关键词等条件分页查工单。',
   toolset: 'issues',
   minMode: 'read-only',
   inputSchema,

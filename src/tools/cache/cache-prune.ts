@@ -13,9 +13,7 @@ const inputSchema = z.object({
 export const cachePruneTool: ToolDefinition = {
   name: 'redmine_cache_prune',
   title: '清理缓存',
-  description:
-    '删除本地缓存中「已关闭且超过保留天数」的工单及其评论、状态变更记录，然后 VACUUM 收缩文件。' +
-    '只影响本地缓存，不会删除 Redmine 上的任何数据；需要二次确认令牌。',
+  description: '清理本地缓存中的历史工单，需二次确认。',
   toolset: 'cache',
   minMode: 'full',
   inputSchema,

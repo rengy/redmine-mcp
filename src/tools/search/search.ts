@@ -20,9 +20,7 @@ const inputSchema = z.object({
 export const searchTool: ToolDefinition = {
   name: 'redmine_search',
   title: '全站搜索',
-  description:
-    '在 Redmine 全站或指定项目内搜索工单、Wiki、新闻、文档、变更集等。' +
-    '注意：全站搜索只索引标题与正文，且对中文分词不敏感；只按标题找工单时用 redmine_list_issues(keyword=...) 更准。',
+  description: '全站或项目内搜索工单、Wiki、新闻与文档；中文分词较弱，精确找单请用列表工具。',
   toolset: 'search',
   minMode: 'read-only',
   inputSchema,

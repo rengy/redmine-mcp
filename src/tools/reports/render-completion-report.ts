@@ -26,10 +26,7 @@ const inputSchema = z.object({
 export const renderCompletionReportTool: ToolDefinition = {
   name: 'redmine_render_completion_report',
   title: '生成完成情况 HTML 报告',
-  description:
-    '把完成情况分析渲染成自包含的单文件 HTML（内联样式，无任何外部请求），便于直接打开或转 PDF。' +
-    '推荐先调 redmine_analyze_completion 拿到数据，再把它的返回原样传给本工具的 analysis 参数，避免重复拉取工单。' +
-    '同时传 compare_start/compare_end 会渲染成多周期月报（含项目/成员分布条形图、环比与未归属说明）。',
+  description: '把完成情况渲染成自包含 HTML 报告，可带对比周期。',
   toolset: 'reports',
   minMode: 'standard',
   inputSchema,

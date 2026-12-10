@@ -14,9 +14,7 @@ const inputSchema = z.object({
 export const setIssueWatchersTool: ToolDefinition = {
   name: 'redmine_set_issue_watchers',
   title: '设置工单关注者',
-  description:
-    '增删工单关注者（部分成功：返回 added/removed/errors）。' +
-    'Redmine 没有关注者列表 API，读取请用 redmine_get_issue 的 include=watchers。',
+  description: '增删工单关注者，返回部分成功结果。',
   toolset: 'issues',
   minMode: 'standard',
   inputSchema,

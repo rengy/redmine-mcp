@@ -11,9 +11,7 @@ const inputSchema = z.object({
 export const listUserFieldOptionsTool: ToolDefinition = {
   name: 'redmine_list_user_field_options',
   title: '用户字段可选值',
-  description:
-    '列出一个用户自定义字段（如「岗位类别」）的可选值。管理员会读取 /custom_fields.json 得到权威列表；' +
-    '非管理员自动降级为「已缓存用户里实际出现的值」，并用 source=observed 标注。结果缓存 24 小时。',
+  description: '某个用户自定义字段的可选值（如岗位类别）。',
   toolset: 'metadata',
   minMode: 'read-only',
   inputSchema,

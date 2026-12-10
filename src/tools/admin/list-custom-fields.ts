@@ -16,10 +16,7 @@ const inputSchema = z.object({
 export const listCustomFieldsTool: ToolDefinition = {
   name: 'redmine_list_custom_fields',
   title: '自定义字段列表（需管理员）',
-  description:
-    '列出全局自定义字段定义（格式、是否必填、可选值、可见项目与角色）。' +
-    '该接口要求管理员权限：非管理员会得到 supported:false 的降级结果而不是报错，' +
-    '此时改用 redmine_get_project(include=["issue_custom_fields"]) 取项目级字段。',
+  description: '列出全局自定义字段定义（格式、必填、可选值）；需要管理员权限，无权限时请改用 redmine_get_project。',
   toolset: 'admin',
   minMode: 'read-only',
   inputSchema,

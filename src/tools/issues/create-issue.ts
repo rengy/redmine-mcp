@@ -43,9 +43,7 @@ const inputSchema = z.object({
 export const createIssueTool: ToolDefinition = {
   name: 'redmine_create_issue',
   title: '创建工单',
-  description:
-    '在指定项目创建工单。建单前建议先 redmine_get_project_context 取齐 tracker/status/priority/category/member 的 id，' +
-    '因为「工单类型」决定了哪些标准字段可用。all 字段都可通过 dry_run 预演，确认请求体后再实际提交。',
+  description: '在指定项目创建工单，支持 dry_run 预演。',
   toolset: 'issues',
   minMode: 'standard',
   inputSchema,

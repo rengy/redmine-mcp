@@ -21,9 +21,7 @@ const inputSchema = z.object({
 export const bulkUpdateIssuesTool: ToolDefinition = {
   name: 'redmine_bulk_update_issues',
   title: '批量更新工单',
-  description:
-    '对多个工单施加同一组字段变更（可同时追加评论），并发逐条提交并返回部分成功结果。' +
-    'Redmine 的批量接口是 HTML 表单，API 无法直接复用，因此本工具按条提交；破坏性，只在 full 模式注册。',
+  description: '对多个工单施加同一组变更，返回部分成功结果；需二次确认。',
   toolset: 'issues',
   minMode: 'full',
   inputSchema,

@@ -17,9 +17,7 @@ const inputSchema = z.object({
 export const listWikiPagesTool: ToolDefinition = {
   name: 'redmine_list_wiki_pages',
   title: 'Wiki 页面列表',
-  description:
-    '列出项目的 Wiki 页面（标题、版本、父页面、更新时间）。Redmine 的 wiki 索引没有分页参数，' +
-    '本工具全量拉取后本地过滤与分页；页面很多时（实测 demo 2267 页）建议先用 title_like 收窄。',
+  description: '列出项目 Wiki 页面，可按标题过滤与分页。',
   toolset: 'wiki',
   minMode: 'read-only',
   inputSchema,

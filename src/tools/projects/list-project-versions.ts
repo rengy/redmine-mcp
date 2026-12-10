@@ -7,7 +7,7 @@ import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
   project: z.string().describe('项目 id 或 identifier'),
-  status: z.enum(['all', 'open', 'closed', 'locked']).default('all').describe('版本状态（服务端不支持，本地过滤）'),
+  status: z.enum(['all', 'open', 'closed', 'locked']).default('all').describe('版本状态筛选'),
   keyword: z
     .union([z.string(), z.array(z.string())])
     .optional()
@@ -20,9 +20,7 @@ const inputSchema = z.object({
 export const listProjectVersionsTool: ToolDefinition = {
   name: 'redmine_list_project_versions',
   title: '项目版本列表',
-  description:
-    '列出项目的版本（里程碑），支持按状态与关键词过滤。' +
-    'Redmine 的版本接口既没有分页也没有 status 参数，本工具会全量拉取后本地筛选，因此结果里的 total_count 是筛选后的数量。',
+  description: '项目的版本（里程碑），可按状态与关键词过滤。',
   toolset: 'projects',
   minMode: 'read-only',
   inputSchema,

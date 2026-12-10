@@ -17,9 +17,7 @@ const inputSchema = z.object({
 export const downloadAttachmentTool: ToolDefinition = {
   name: 'redmine_download_attachment',
   title: '下载附件',
-  description:
-    '把附件下载到允许目录并返回路径、字节数与 sha256（便于校验）。' +
-    '只能写入 policy.allowedDownloadDirs 内的路径，越界会返回 POLICY_DENIED。大文件建议先确认大小。',
+  description: '下载附件到本地并返回路径与校验值。',
   toolset: 'attachments',
   minMode: 'read-only',
   inputSchema,

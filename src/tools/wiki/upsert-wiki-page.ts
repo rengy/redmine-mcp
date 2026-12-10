@@ -20,10 +20,7 @@ const inputSchema = z.object({
 export const upsertWikiPageTool: ToolDefinition = {
   name: 'redmine_upsert_wiki_page',
   title: '新建或更新 Wiki 页面',
-  description:
-    'Redmine 的 Wiki 保存接口本身就是「找不到就新建」，因此新建与更新用同一个工具。' +
-    '已存在的页面必须显式传 overwrite_ok=true 才会覆盖；需要防止覆盖他人改动时用 expected_version。' +
-    '写操作会在返回里给出新版本号。',
+  description: '新建或更新 Wiki 页面；覆盖已有页面需显式允许，可带版本校验。',
   toolset: 'wiki',
   minMode: 'standard',
   inputSchema,

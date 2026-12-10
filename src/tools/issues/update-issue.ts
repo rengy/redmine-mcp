@@ -29,10 +29,7 @@ const inputSchema = z.object({
   is_private: z.boolean().optional(),
   notes: z.string().optional().describe('同时追加一条评论'),
   private_notes: z.boolean().optional().describe('评论是否私有（需要 set_notes_private 权限）'),
-  nil_fields: z
-    .array(z.string())
-    .optional()
-    .describe(`显式声明要清空的字段名。${NULLABLE_HINT}。服务端会把它们序列化为空串（Redmine 唯一可靠的清空方式）`),
+  nil_fields: z.array(z.string()).optional().describe(`要清空的字段名列表（不要用 null）。${NULLABLE_HINT}`),
   lock_version: z.number().int().optional().describe('乐观锁版本号；与当前不一致会返回 CONFLICT'),
   custom_fields: z
     .array(z.object({ id: z.number().int(), value: z.union([z.string(), z.number(), z.array(z.string())]) }))
@@ -56,10 +53,7 @@ const inputSchema = z.object({
 export const updateIssueTool: ToolDefinition = {
   name: 'redmine_update_issue',
   title: '更新工单',
-  description:
-    '更新工单字段（状态、指派、标题、描述、日期、完成度、自定义字段等），可同时追加评论。' +
-    '清空可空字段请用 null 或 nil_fields —— 服务端会统一转成空串，因为 Redmine ≤7.0.3 会静默忽略 null 且仍返回成功。' +
-    '支持 lock_version 乐观锁，冲突时返回 CONFLICT。',
+  description: '更新工单字段并可同时追加评论；可清空可空字段，支持乐观锁。',
   toolset: 'issues',
   minMode: 'standard',
   inputSchema,

@@ -12,7 +12,7 @@ const inputSchema = z.object({
 export const getCurrentUserTool: ToolDefinition = {
   name: 'redmine_get_current_user',
   title: '当前用户',
-  description: '返回 API Key 对应的 Redmine 用户：id、登录名、显示名、邮箱、是否管理员、自定义字段与所属组。只读。',
+  description: '当前账号的 id、登录名、邮箱、管理员标记与自定义字段。',
   toolset: 'discovery',
   minMode: 'read-only',
   inputSchema,
