@@ -755,16 +755,197 @@ export function renderCompletionHtml(
 `;
 }
 
+export interface ReportSection {
+  heading: string;
+  analysis: CompletionAnalysis;
+}
+
+function formatLocalNow(timezone?: string): string {
+  const now = new Date();
+  if (!timezone) return now.toISOString();
+  try {
+    return new Intl.DateTimeFormat('zh-CN', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(now);
+  } catch {
+    return now.toISOString();
+  }
+}
+
+function barList(items: Array<{ label: string; value: number; note?: string }>): string {
+  if (items.length === 0) return '<p class="empty">无数据</p>';
+  const max = Math.max(...items.map((item) => item.value), 1);
+  const rows = items
+    .map((item) => {
+      const width = Math.max(2, Math.round((item.value / max) * 100));
+      const note = item.note ? `<span class="bar-note">${escapeHtml(item.note)}</span>` : '';
+      return `<div class="bar-row">
+        <span class="bar-label">${escapeHtml(item.label)}</span>
+        <span class="bar"><i style="width:${width}%"></i></span>
+        <span class="bar-value">${item.value}${note}</span>
+      </div>`;
+    })
+    .join('\n');
+  return `<div class="bars">${rows}</div>`;
+}
+
+function overviewCards(analysis: CompletionAnalysis): string {
+  const prev = analysis.prev_period?.totals.completed ?? 0;
+  const delta = prev === 0 ? null : Math.round(((analysis.totals.completed - prev) / prev) * 1000) / 10;
+  const days = Math.max(
+    1,
+    Math.round(
+      (Date.parse(`${analysis.period.end}T00:00:00Z`) - Date.parse(`${analysis.period.start}T00:00:00Z`)) / 86_400_000,
+    ) + 1,
+  );
+  const average = Math.round((analysis.totals.completed / days) * 10) / 10;
+  return `<div class="cards">
+    <div class="card"><div class="label">关单数（含拒绝）</div><div class="value">${analysis.totals.completed}</div><div class="hint">共 ${days} 天</div></div>
+    <div class="card"><div class="label">上一周期</div><div class="value">${prev}</div><div class="hint">${analysis.prev_period ? escapeHtml(analysis.prev_period.period.label) : '未计算'}</div></div>
+    <div class="card"><div class="label">环比</div><div class="value">${deltaBadge(delta)}</div><div class="hint">对比等长周期</div></div>
+    <div class="card"><div class="label">日均</div><div class="value">${average}</div><div class="hint">个/天</div></div>
+    <div class="card"><div class="label">未归属</div><div class="value">${analysis.unattributed ?? 0}</div><div class="hint">产品/空岗关单</div></div>
+  </div>`;
+}
+
+function sectionBody(analysis: CompletionAnalysis): string {
+  const projectItems = analysis.by_project.map((bucket) => ({
+    label: bucket.name,
+    value: bucket.completed,
+    ...(bucket.delta_pct !== null ? { note: ` (${bucket.delta_pct > 0 ? '+' : ''}${bucket.delta_pct}%)` } : {}),
+  }));
+  const developerItems = analysis.by_developer.map((member) => ({ label: member.name, value: member.completed }));
+  const testerItems = analysis.by_tester.map((member) => ({ label: member.name, value: member.completed }));
+  const trackerRows = analysis.by_tracker.map((bucket) => [escapeHtml(bucket.name), String(bucket.completed)]);
+  const priorityRows = analysis.by_priority.map((bucket) => [escapeHtml(bucket.name), String(bucket.completed)]);
+
+  return `${overviewCards(analysis)}
+  <div class="grid2">
+    <div><h3>项目分布</h3>${barList(projectItems)}</div>
+    <div><h3>按类型</h3>${table(['类型', '关单数'], trackerRows)}</div>
+  </div>
+  <div class="grid2">
+    <div><h3>研发（把状态改为待测试）</h3>${barList(developerItems)}</div>
+    <div><h3>测试（测试岗关单）</h3>${barList(testerItems)}</div>
+  </div>
+  <div class="grid2">
+    <div><h3>按优先级</h3>${table(['优先级', '关单数'], priorityRows)}</div>
+    <div class="rules-inline">
+      <h3>本节口径</h3>
+      <ul>
+        <li>${escapeHtml(analysis.rules.attribution)}</li>
+        <li>研发：${escapeHtml(analysis.rules.developer)}</li>
+        <li>测试：${escapeHtml(analysis.rules.tester)}</li>
+        <li>归属来源：<code>${analysis.role_source ?? 'by_action'}</code></li>
+      </ul>
+    </div>
+  </div>
+  ${
+    analysis.warnings.length > 0
+      ? `<div class="warn-list">注意：<ul>${analysis.warnings.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>`
+      : ''
+  }`;
+}
+
+/** 渲染多周期 HTML 月报（自包含、无外部请求） */
+export function renderMonthlyHtml(
+  sections: ReportSection[],
+  options: { title?: string; subtitle?: string; timezone?: string } = {},
+): string {
+  const title = options.title ?? '工单完成情况月报';
+  const nav = sections.map((section, index) => `<a href="#s${index + 1}">${escapeHtml(section.heading)}</a>`).join('');
+  const body = sections
+    .map(
+      (section, index) => `<section id="s${index + 1}">
+        <h2>${escapeHtml(section.heading)}</h2>
+        ${sectionBody(section.analysis)}
+      </section>`,
+    )
+    .join('\n');
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<style>
+  :root { color-scheme: light; --line: #e5e7eb; --muted: #6b7280; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 40px 64px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f6f7f9; color: #111827; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 8px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 32px 0 12px; padding-top: 8px; border-top: 2px solid #111827; }
+  h3 { font-size: 14px; margin: 0 0 10px; color: #374151; }
+  .meta { color: var(--muted); font-size: 13px; line-height: 1.7; }
+  nav { display: flex; gap: 14px; flex-wrap: wrap; margin: 14px 0 4px; font-size: 13px; }
+  nav a { color: #1d4ed8; text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0 6px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card .label { font-size: 12px; color: var(--muted); }
+  .card .value { font-size: 26px; font-weight: 650; margin-top: 4px; }
+  .card .hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 20px; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } body { padding: 20px; } }
+  .bars { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .bar-row { display: grid; grid-template-columns: 130px 1fr 70px; align-items: center; gap: 10px; padding: 4px 0; font-size: 13px; }
+  .bar-label { color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { background: #eef1f5; border-radius: 999px; height: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #2563eb, #60a5fa); border-radius: 999px; }
+  .bar-value { text-align: right; font-variant-numeric: tabular-nums; color: #111827; }
+  .bar-note { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { padding: 8px 12px; text-align: left; font-size: 13px; border-bottom: 1px solid #f3f4f6; }
+  th { background: #fafbfc; color: #4b5563; font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .badge.up { background: #e7f6ec; color: #15803d; }
+  .badge.down { background: #fdecec; color: #b42318; }
+  .badge.flat { background: #eef0f3; color: #4b5563; }
+  .badge.warn { background: #fff4e5; color: #b26a00; }
+  .rules-inline ul, .rules ul { margin: 0; padding-left: 18px; font-size: 13px; color: #4b5563; line-height: 1.8; }
+  code { background: #eef1f5; padding: 1px 6px; border-radius: 6px; font-size: 12px; }
+  .empty { color: var(--muted); font-size: 13px; }
+  .warn-list { margin-top: 14px; background: #fff8ec; border: 1px solid #f6ddb0; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #92400e; }
+  footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.8; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>${escapeHtml(title)}</h1>
+    <div class="meta">${escapeHtml(options.subtitle ?? '')}<br>生成时间 ${escapeHtml(formatLocalNow(options.timezone))}</div>
+    <nav>${nav}</nav>
+  </header>
+  ${body}
+  <footer>
+    口径：首次转关闭（已完成 + 已拒绝）· 时间取自工单变更历史里的 status_id 变更 ·
+    数据来自本地缓存（<code>redmine_analyze_completion</code>）· 本文件自包含，无任何外部请求。
+  </footer>
+</body>
+</html>
+`;
+}
+
 export interface RenderOptions {
   analysis?: CompletionAnalysis;
   outputPath?: string;
   title?: string;
+  /** 对比周期（例如「12 月至今」） */
+  compare?: { start: string; end: string; title?: string };
 }
 
 export interface RenderResult {
   path: string;
   bytes: number;
   period: CompletionPeriod;
+  compare_period?: CompletionPeriod;
 }
 
 export async function renderCompletionReport(
@@ -772,15 +953,48 @@ export async function renderCompletionReport(
   options: RenderOptions & AnalyzeOptions,
 ): Promise<RenderResult> {
   const analysis = options.analysis ?? (await analyzeCompletion(ctx, options));
-  const html = renderCompletionHtml(analysis, {
-    ...(options.title ? { title: options.title } : {}),
-    baseUrl: ctx.config.redmine.baseUrl,
-  });
 
-  const filename = `issues-completion-${analysis.period.start}_${analysis.period.end}.html`;
+  // 传了 compare 就渲染成多周期月报
+  const compareAnalysis = options.compare
+    ? await analyzeCompletion(ctx, {
+        ...options,
+        ...(options.analysis ? {} : {}),
+        start: options.compare.start,
+        end: options.compare.end,
+      })
+    : undefined;
+
+  const html = compareAnalysis
+    ? renderMonthlyHtml(
+        [
+          { heading: `本期 ${analysis.period.label}`, analysis },
+          {
+            heading: options.compare?.title ?? `对比期 ${compareAnalysis.period.label}`,
+            analysis: compareAnalysis,
+          },
+        ],
+        {
+          title: options.title ?? '',
+          subtitle: '',
+          timezone: ctx.config.timezone,
+        },
+      )
+    : renderCompletionHtml(analysis, {
+        ...(options.title ? { title: options.title } : {}),
+        baseUrl: ctx.config.redmine.baseUrl,
+      });
+
+  const filename = compareAnalysis
+    ? `issues-completion-${analysis.period.start}_${analysis.period.end}-vs-${compareAnalysis.period.start}_${compareAnalysis.period.end}.html`
+    : `issues-completion-${analysis.period.start}_${analysis.period.end}.html`;
   const target = options.outputPath ?? join(ctx.config.reports.outputDir, filename);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, html, 'utf8');
 
-  return { path: target, bytes: Buffer.byteLength(html), period: analysis.period };
+  return {
+    path: target,
+    bytes: Buffer.byteLength(html),
+    period: analysis.period,
+    ...(compareAnalysis ? { compare_period: compareAnalysis.period } : {}),
+  };
 }

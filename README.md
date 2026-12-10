@@ -49,6 +49,7 @@ npx tsx scripts/smoke-write.ts                 # 真机工单写冒烟（demo �
 npx tsx scripts/smoke-files.ts                 # 真机附件与 Wiki 冒烟（上传/下载/覆盖/删除）
 npx tsx scripts/smoke-reports.ts               # 真机搜索/工时/完成情况报告冒烟
 npx tsx scripts/smoke-cache.ts                 # 真机缓存同步与报告校验（REDMINE_MCP_CACHE_PATH 可指定目录）
+npx tsx scripts/monthly-report.ts --month 2026-11  # 生成多周期 HTML 月报（默认输出 tmp/reports/）
 ```
 
 ## 目标环境
