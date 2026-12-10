@@ -58,7 +58,7 @@
 | 写法 | 原后缀 | 归一化后 |
 |:--|:--|:--|
 | `https://redmine.example.com` | `465feb1e` | `f9e8c74b` |
-| `https://KB.FZYUN.NET` | `98eede8f` | `f9e8c74b` |
+| `https://REDMINE.EXAMPLE.COM` | `98eede8f` | `f9e8c74b` |
 | `https://redmine.example.com:443` | `8393277a` | `f9e8c74b` |
 | `http://redmine.example.com` | `cfa7d2c6` | `f9e8c74b` |
 

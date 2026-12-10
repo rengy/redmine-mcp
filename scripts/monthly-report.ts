@@ -37,8 +37,7 @@ async function main(): Promise<number> {
   const { config } = await loadConfig({ argv: [] });
   const ctx = createAppContext(config, { logger: createLogger({ level: 'warn', format: 'pretty' }) });
 
-  const projects =
-    config.reports.projects.length > 0 ? config.reports.projects : [{ id: 'demo', name: '示例产品' }];
+  const projects = config.reports.projects.length > 0 ? config.reports.projects : [{ id: 'demo', name: '示例产品' }];
   if (config.reports.projects.length === 0) {
     process.stderr.write('提示：未配置 reports.projects，默认使用 demo\n');
   }

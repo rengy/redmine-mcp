@@ -94,10 +94,7 @@ describe('时间线推导', () => {
   it('已完成路径：同时有首次待测试与首次关闭', () => {
     const rows = buildStatusChanges(
       100,
-      [
-        journal(11, '2026-12-02T02:00:00Z', 7, '张三', 1, 12),
-        journal(12, '2026-12-02T03:00:00Z', 9, '测试甲', 12, 5),
-      ],
+      [journal(11, '2026-12-02T02:00:00Z', 7, '张三', 1, 12), journal(12, '2026-12-02T03:00:00Z', 9, '测试甲', 12, 5)],
       sets,
       statusNames,
     );
@@ -260,7 +257,7 @@ describe('缓存文件名', () => {
     const variants = [
       'https://redmine.example.com',
       'https://redmine.example.com/',
-      'https://KB.FZYUN.NET',
+      'https://REDMINE.EXAMPLE.COM',
       'https://redmine.example.com:443',
       'http://redmine.example.com',
       'https://redmine.example.com ',
@@ -281,8 +278,8 @@ describe('缓存文件名', () => {
 
   it('文件名由归一化键稳定派生（非随机）', () => {
     const a = cacheFilePath('/tmp/cache', 'https://redmine.example.com');
-    const b = cacheFilePath('/tmp/cache', 'https://KB.example.com/');
+    const b = cacheFilePath('/tmp/cache', 'https://REDMINE.EXAMPLE.COM/');
     expect(a).toBe(b);
-    expect(basename(a)).toMatch(/^kb\.example\.net-[0-9a-f]{8}\.db$/);
+    expect(basename(a)).toMatch(/^redmine\.example\.com-[0-9a-f]{8}\.db$/);
   });
 });
