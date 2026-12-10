@@ -13,7 +13,7 @@ const inputSchema = z.object({
 export const getUserTool: ToolDefinition = {
   name: 'redmine_get_user',
   title: '用户详情',
-  description: '按 id 或登录名查用户，含「岗位类别」等自定义字段。',
+  description: '按 id 或登录名查任意用户，含「岗位类别」等自定义字段；查当前账号用 redmine_get_current_user。',
   toolset: 'metadata',
   minMode: 'read-only',
   inputSchema,

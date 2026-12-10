@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.0 开发中 · 工具可区分性（2026-12-10）
+
+逐个检查 46 个工具的选择边界，给最易混的 7 个补了「什么时候用我 / 什么时候用别人」的短语：
+
+| 工具 | 补充的线索 |
+|:--|:--|
+| `redmine_list_users` | 全站范围（对比项目成员） |
+| `redmine_list_project_members` | 仅本项目（对比全站用户） |
+| `redmine_get_user` | 任意用户；查自己用 `redmine_get_current_user` |
+| `redmine_get_issue_journals` | 全量分页；只看最近几条用 `redmine_get_issue` |
+| `redmine_list_custom_fields` | 所有全局字段（工单/项目/用户） |
+| `redmine_list_user_field_options` | 只看单个用户字段的可选值 |
+| `redmine_get_project` | 单项目详情；建单要一堆 id 用 `redmine_get_project_context` |
+
+描述总量 1249 → 1360 字（平均 30 字），仍在精简范围；同时在 `docs/tool-spec.md` 新增
+**§0.5 工具选择指引**（17 组「意图 → 用这个 / 不要用」对照），供人或模型查阅，不占提示词。
+
 ## 0.1.0 开发中 · 提示词瘦身（2026-12-10）
 
 按「描述能力为主、不写实现细节、能进参数说明就进参数说明」的原则重写提示词。

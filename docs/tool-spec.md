@@ -30,6 +30,32 @@
 
 ---
 
+## 0.5 工具选择指引（易混对照）
+
+同名/近义工具较多，按这张表选：
+
+| 你的意图 | 用这个 | 不要用 |
+|:--|:--|:--|
+| 按条件找工单 | `redmine_list_issues` | `redmine_search`（中文分词弱，只适合全站模糊找） |
+| 已知一批工单 id | `redmine_get_issues`（≤100/批） | `redmine_list_issues` |
+| 看单个工单全貌 | `redmine_get_issue`（可 include 历史/子任务/关联/附件） | 连调多个 `list_*` |
+| 只看最近几条变更 | `redmine_get_issue(include=["journals"])` | `redmine_get_issue_journals`（用于全量分页/过滤） |
+| 谁可以被指派 | `redmine_list_project_members`（仅本项目） | `redmine_list_users`（全站搜索） |
+| 把姓名换成 id | `redmine_list_users` | `redmine_list_project_members` |
+| 查当前账号 | `redmine_get_current_user` | `redmine_get_user`（任意用户） |
+| 建单前取齐各种 id | `redmine_get_project_context` | 逐个 `list_trackers` / `list_statuses` / … |
+| 只改一个工单的字段 | `redmine_update_issue` | `redmine_bulk_update_issues`（多单同改，需确认） |
+| 只加评论 | `redmine_add_issue_note` | `redmine_update_issue`（会一并改字段） |
+| 上传文件 | `redmine_upload_file` → 拿到凭证再挂到工单/Wiki | 直接给工单传路径 |
+| 看附件信息 | `redmine_get_attachment` | `redmine_download_attachment`（会落盘） |
+| 统计关单情况 | `redmine_analyze_completion` | `redmine_search` / 手工列表 |
+| 出 HTML 报告 | `redmine_render_completion_report`（可直接复用上面的返回） | 重新统计一遍 |
+| 数据缺口较大 | `redmine_sync_cache` → 再统计 | 直接跑统计（会慢） |
+| 看全局自定义字段 | `redmine_list_custom_fields`（需管理员） | `redmine_list_user_field_options`（单个用户字段的可选值） |
+| 看某项目模块/类别 | `redmine_get_project` | `redmine_get_project_context`（建单场景更重） |
+
+---
+
 ## 1. discovery（3）
 
 ### 1.1 `redmine_get_service_info`

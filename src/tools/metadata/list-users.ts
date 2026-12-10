@@ -17,7 +17,7 @@ const inputSchema = z.object({
 export const listUsersTool: ToolDefinition = {
   name: 'redmine_list_users',
   title: '用户列表',
-  description: '按姓名或组查用户，把「张三」换算成 assigned_to_id。',
+  description: '全站范围内按姓名或组查用户，把「张三」换算成 assigned_to_id。',
   toolset: 'metadata',
   minMode: 'read-only',
   inputSchema,

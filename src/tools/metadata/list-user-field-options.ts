@@ -11,7 +11,7 @@ const inputSchema = z.object({
 export const listUserFieldOptionsTool: ToolDefinition = {
   name: 'redmine_list_user_field_options',
   title: '用户字段可选值',
-  description: '某个用户自定义字段的可选值（如岗位类别）。',
+  description: '只看某个用户字段的可选值（如岗位类别）。',
   toolset: 'metadata',
   minMode: 'read-only',
   inputSchema,

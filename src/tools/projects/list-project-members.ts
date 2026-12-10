@@ -16,7 +16,7 @@ const inputSchema = z.object({
 export const listProjectMembersTool: ToolDefinition = {
   name: 'redmine_list_project_members',
   title: '项目成员',
-  description: '项目成员及角色，用于确定谁能被指派。',
+  description: '仅本项目成员及角色，用于确定可指派范围。',
   toolset: 'projects',
   minMode: 'read-only',
   inputSchema,
