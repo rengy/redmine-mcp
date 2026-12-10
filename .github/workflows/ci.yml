@@ -22,6 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         node-version: ['22.x', '24.x']
+    env:
+      # Node 22 的 node:sqlite 需要显式开启；Node 24 已默认可用，传该标志也无害。
+      NODE_OPTIONS: --experimental-sqlite
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -41,10 +44,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Config schema check
+      - name: Config schema drift
         run: npm run schema:check
 
-      - name: Tool spec check
+      - name: Tool spec drift
         run: npm run spec:check
 
       - name: Test
@@ -55,3 +58,50 @@ jobs:
 
       - name: Package dry-run
         run: npm pack --dry-run
+
+  smoke-local:
+    name: CLI self-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: print-tools (default mode)
+        run: node dist/index.js --print-tools | tee /tmp/tools.json
+
+      - name: Assert tool count per mode
+        run: |
+          node -e "
+          const { execFileSync } = require('node:child_process');
+          const count = (mode) => {
+            const out = execFileSync(process.execPath, ['dist/index.js', '--print-tools', '--mode', mode,
+              '--toolsets', 'discovery,metadata,projects,issues,attachments,wiki,search,reports,admin,cache'],
+              { encoding: 'utf8' });
+            return JSON.parse(out).tools.length;
+          };
+          const expected = { 'read-only': 30, standard: 40, full: 46 };
+          for (const [mode, want] of Object.entries(expected)) {
+            const got = count(mode);
+            if (got !== want) throw new Error(mode + ': expected ' + want + ', got ' + got);
+            console.log(mode + ' ok (' + got + ')');
+          }
+          "
+
+      - name: dry-run (masked config)
+        run: node dist/index.js --dry-run
+
+      - name: help
+        run: node dist/index.js --help

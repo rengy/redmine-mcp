@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.0 开发中 · GitHub Actions（2026-12-10）
+
+参考 `jenkins-mcp` 的工作流，补齐三套：
+
+| 工作流 | 触发 | 内容 |
+|:--|:--|:--|
+| `ci.yml` | push / PR 到 main | Node **22 / 24** 矩阵（Node 22 用 `--experimental-sqlite` 开启 `node:sqlite`）：lint、typecheck、配置与参数文档漂移校验、密钥扫描、测试、build、`npm pack --dry-run`；另有 `smoke-local` 作业校验 `--print-tools` 三模式工具数（30/40/46）、`--dry-run`、`--help` |
+| `security.yml` | push / PR / 每周一 | CodeQL（javascript-typescript，security-extended）、PR 依赖审查（high 阻断）、`npm audit --audit-level=high`、密钥扫描 |
+| `publish.yml` | 打 `v*` tag 或手动 | 校验 tag 与 `package.json` 版本一致 → 全量 `check` → 已发布则跳过 → `npm publish --provenance --access public`（OIDC 可信发布，需 npm ≥ 11.5.1） |
+
+### 新增
+
+- `scripts/scan-secrets.mjs`：启发式扫描硬编码凭据（跳过占位符与环境变量引用），已纳入 `npm run check`
+- CI 里用 Node 22 跑一遍，确保 `engines >=22.19` 的承诺不是空话
+
 ## 0.1.0 开发中 · 环境变量文档对齐（2026-12-10）
 
 - 修正 `docs/contracts/env.md`：`REDMINE_MCP_TOOLSETS` 默认从「除 admin 外的 8 个」改为 **9 个**（已含 cache）

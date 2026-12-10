@@ -286,7 +286,8 @@ npm run dev -- --help
 - 测试：`vitest`，119 个用例，覆盖客户端、配置、缓存与时间线、写服务、确认令牌、双传输；
 - 冒烟：`scripts/smoke*.ts` 五套（只读、工单写、附件与 Wiki、搜索与报告、缓存），对真实实例自动收尾；
 - 报告：`scripts/monthly-report.ts --month 2026-11` 直接产出 HTML 月报；
-- CI：`.github/workflows/ci.yml`（lint / typecheck / schema 校验 / 参数文档校验 / 测试）。
+- CI：`.github/workflows/ci.yml`（Node 22/24 矩阵：lint / typecheck / schema 与参数文档漂移 / 密钥扫描 / 测试 / 打包自检）；
+  `security.yml` 跑 CodeQL、依赖审查与 `npm audit`；`publish.yml` 在打 `v*` tag 时用 OIDC 可信发布并校验 tag 与版本一致。
 
 ### 目录
 
