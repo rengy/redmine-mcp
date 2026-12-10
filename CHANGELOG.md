@@ -19,11 +19,12 @@
 
 ### 待确认（发布前）
 
-1. `mcpName` 目前是 `io.github.fzdz/redmine-mcp`，与仓库 `github.com/rengy/redmine-mcp` 不一致
-2. `author` 与 LICENSE 版权人写的都是 `fzdz`
-3. 版本号何时从 `0.1.0` 定稿（按约定不打 tag 不 bump）
-4. 是否把 `docs/` 打进包（当前不打）
-5. 发布到 npmjs 还是内部镜像
+1. 版本号何时从 `0.1.0` 定稿（按约定不打 tag 不 bump）
+2. 是否把 `docs/` 打进包（当前不打）
+3. 发布到 npmjs 还是内部镜像
+
+已确认：`mcpName` 保持 `io.github.fzdz/redmine-mcp`（npm scope 属团队，与仓库 owner 不同属有意为之）；
+`author` 与 LICENSE 版权人改为 `demo-user`。
 
 ## 0.1.0 开发中 · INSTRUCTIONS 极简化（2026-12-10）
 

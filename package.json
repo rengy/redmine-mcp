@@ -2,7 +2,7 @@
   "name": "@fzdz/redmine-mcp",
   "version": "0.1.0",
   "description": "MCP server for Redmine: 46 tools for issues, projects, attachments, wiki, time entries, cached completion analytics and HTML reports",
-  "author": "fzdz",
+  "author": "rengy",
   "type": "module",
   "license": "MIT",
   "engines": {

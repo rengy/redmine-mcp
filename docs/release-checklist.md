@@ -1,6 +1,6 @@
 # 发布清单（0.1.0）
 
-> 状态：**准备就绪，待确认 5 项后即可发布**。本文件不触发发布。
+> 状态：**准备就绪，待确认 3 项（版本号 / docs 是否进包 / 发布渠道）后即可发布**。本文件不触发发布。
 
 ## 1. 当前事实（2026-12-10 实测）
 
@@ -26,8 +26,8 @@ npm publish --dry-run
 
 | # | 事项 | 现状 | 建议 |
 |:--|:--|:--|:--|
-| 1 | `mcpName` | `io.github.fzdz/redmine-mcp` | 仓库在 `github.com/rengy/redmine-mcp`，按 MCP 注册表约定应改为 **`io.github.demo-user/redmine-mcp`** |
-| 2 | `author` 与 LICENSE 版权人 | 都是 `fzdz` | 若仓库归属 demo-user，应改为 `demo-user`（或你的真实姓名） |
+| 1 | `mcpName` | `io.github.fzdz/redmine-mcp` | ✅ 已确认**保持 fzdz**（npm scope 归属团队，与仓库 owner 不同属有意为之） |
+| 2 | `author` 与 LICENSE 版权人 | 已改为 `demo-user` | ✅ 已确认 |
 | 3 | 版本号 | `0.1.0` | AGENTS 约定「不打 tag 不 bump」，发布前最后一步再定（首个可用版本建议 `0.1.0`） |
 | 4 | 是否把 `docs/` 放进包 | 当前不含 | 建议**不含**（README 已覆盖接入），需要查规格可看 GitHub |
 | 5 | 发布渠道 | `publishConfig` 指向 npmjs | 若走内部镜像（npmmirror/私有 registry），需改 `publishConfig.registry` 并确认 scope 归属 |
