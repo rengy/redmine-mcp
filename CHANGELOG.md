@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.0 开发中 · 发布准备（2026-12-10）
+
+### 核对结果
+
+| 项 | 值 |
+|:--|:--|
+| 包名 | `@fzdz/redmine-mcp`（`npm view` 404，**未被占用**） |
+| 打包 | 121 KB（tgz）/ 458 KB（解包）/ 77 个运行期依赖 |
+| bin | `redmine-mcp` → `dist/index.js`，干净目录安装后 `--print-tools` 正常（默认 38 / full 46） |
+| `npm publish --dry-run` | 通过（仅提示未登录） |
+
+### 改动
+
+- `package.json` 描述从「41 tools」更正为 46，并补充关键词（time-tracking、sqlite-cache）
+- README 新增 **安装与接入**：`npm i -g` / `npx`、环境变量、MCP 客户端 JSON 配置、模式与传输说明、Node 版本提示
+- 新增 [`docs/release-checklist.md`](docs/release-checklist.md)：门禁、5 项待确认、发布/验证/回滚步骤、release notes 需说明的限制
+
+### 待确认（发布前）
+
+1. `mcpName` 目前是 `io.github.fzdz/redmine-mcp`，与仓库 `github.com/rengy/redmine-mcp` 不一致
+2. `author` 与 LICENSE 版权人写的都是 `fzdz`
+3. 版本号何时从 `0.1.0` 定稿（按约定不打 tag 不 bump）
+4. 是否把 `docs/` 打进包（当前不打）
+5. 发布到 npmjs 还是内部镜像
+
 ## 0.1.0 开发中 · INSTRUCTIONS 极简化（2026-12-10）
 
 按「能被工具说明承载的一律不放进 INSTRUCTIONS」重做系统提示：

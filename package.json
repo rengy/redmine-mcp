@@ -1,7 +1,7 @@
 {
   "name": "@fzdz/redmine-mcp",
   "version": "0.1.0",
-  "description": "MCP server for Redmine: 41 tools for issues, projects, attachments, wiki, search and completion reports",
+  "description": "MCP server for Redmine: 46 tools for issues, projects, attachments, wiki, time entries, cached completion analytics and HTML reports",
   "author": "fzdz",
   "type": "module",
   "license": "MIT",
@@ -24,7 +24,9 @@
     "model-context-protocol",
     "redmine",
     "issue-tracker",
-    "project-management"
+    "project-management",
+    "time-tracking",
+    "sqlite-cache"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

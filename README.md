@@ -4,13 +4,47 @@ An MCP (Model Context Protocol) server that allows AI agents to interact with Re
 
 > 状态：**全部里程碑已完成 + 持久缓存 + 岗位类别统计**（46 个工具，stdio + streamable-http），`npm run check` 与五套真机冒烟全绿。设计与验证文档见 `docs/`。
 
-## 目标形态
+## 安装与接入
 
 ```bash
-redmine-mcp                                  # stdio（默认）
-redmine-mcp --transport http --http-port 8972
+# 全局安装（提供 redmine-mcp 命令）
+npm install -g @fzdz/redmine-mcp
+
+# 或用 npx 免安装试跑
 npx @fzdz/redmine-mcp --print-tools
 ```
+
+最小配置（环境变量）：
+
+```bash
+export REDMINE_MCP_BASE_URL=https://your-redmine.example.com   # 兼容 REDMINE_API_URL
+export REDMINE_MCP_API_KEY=<your-api-key>                       # 兼容 REDMINE_API_SK
+redmine-mcp --print-tools                                       # 确认工具已注册
+```
+
+接入 MCP 客户端（以 Claude Desktop / DSH 等通用写法为例）：
+
+```jsonc
+{
+  "mcpServers": {
+    "redmine": {
+      "command": "npx",
+      "args": ["-y", "@fzdz/redmine-mcp"],
+      "env": {
+        "REDMINE_MCP_BASE_URL": "https://your-redmine.example.com",
+        "REDMINE_MCP_API_KEY": "<your-api-key>",
+        "REDMINE_MCP_MODE": "standard"
+      }
+    }
+  }
+}
+```
+
+模式：`read-only`（30 个只读工具）/ `standard`（默认，40 个）/ `full`（46 个，含删除等破坏性操作）。
+HTTP 传输：`redmine-mcp --transport http --http-port 8972`，端点 `/mcp`，健康检查 `/healthz`。
+
+> Node 版本：`>=22.19`。持久缓存依赖内置 `node:sqlite`，**Node 24+ 默认可用**；
+> Node 22 需加 `--experimental-sqlite`，否则自动降级为直连（功能不受影响，统计会变慢）。
 
 ## 设计文档
 
@@ -21,6 +55,7 @@ npx @fzdz/redmine-mcp --print-tools
 | [docs/tool-spec-params.md](docs/tool-spec-params.md) | 工具参数速查（由代码生成、CI 校验，参数名/类型/必填/默认值以此为准） |
 | [docs/api-compatibility.md](docs/api-compatibility.md) | Redmine 版本判定证据链、6.0.x / 6.1.x / 7.0.1 差异、兼容性矩阵、升级路径 |
 | [docs/cache-design.md](docs/cache-design.md) | 持久缓存：表结构、时间线派生规则、刷新/失效/直连策略与实施记录 |
+| [docs/release-checklist.md](docs/release-checklist.md) | 发布清单：打包核对、待确认项、发布与回滚步骤 |
 | [docs/markdown-support.md](docs/markdown-support.md) | 工单描述/评论的 Markdown 实测支持矩阵与写作约定（含自动链接边界规则） |
 | [docs/contracts/env.md](docs/contracts/env.md) | 环境变量与配置契约（含与现有 `REDMINE_API_*` 的兼容映射） |
 | [config.schema.json](config.schema.json) | 配置文件 JSON Schema（编码阶段改为由 zod 生成） |
