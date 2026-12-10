@@ -149,11 +149,11 @@ export function helpText(): string {
 配置：
   --config <file>             配置文件路径
   --mode <read-only|standard|full>
-  --toolsets <list>           discovery,metadata,projects,issues,attachments,wiki,search,reports,admin
+  --toolsets <list>           discovery,metadata,projects,issues,attachments,wiki,search,reports,admin,cache
   --timezone <tz>
   --timeout-ms <n>            单请求超时（默认 30000）
   --concurrency <n>           并发度 1..8（默认 4）
-  --no-cache                  禁用元数据缓存
+  --no-cache                  禁用缓存（元数据 LRU 与本地统计缓存）
   --log-level <level>         trace/debug/info/warn/error/silent
   --log-format <pretty|json>
 
