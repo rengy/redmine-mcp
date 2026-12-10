@@ -8,7 +8,7 @@ import { type ToolDefinition, WRITE } from '../types.js';
 const inputSchema = z.object({
   project: z.string().describe('项目 id 或 identifier'),
   title: z.string().describe('页面标题（平铺字符串；层级用 parent_title 建立）'),
-  text: z.string().describe('页面正文（格式由实例设置决定：CommonMark 或 Textile）'),
+  text: z.string().describe('页面正文，支持 Markdown 写法'),
   comments: z.string().optional().describe('版本说明'),
   parent_title: z.string().optional().describe('父页面标题'),
   expected_version: z.number().int().positive().optional().describe('版本号；与当前不一致会返回冲突'),

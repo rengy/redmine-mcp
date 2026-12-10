@@ -7,7 +7,7 @@ import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
   project_id: z.number().int().positive().optional().describe('只看某个项目下的查询'),
-  limit: z.number().int().min(1).max(100).default(25),
+  limit: z.number().int().min(1).max(100).default(25).describe('每页条数；更多用返回的 next_offset 继续'),
   offset: z.number().int().min(0).optional(),
   page: z.number().int().min(1).optional(),
 });

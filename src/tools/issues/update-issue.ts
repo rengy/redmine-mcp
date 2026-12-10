@@ -11,7 +11,7 @@ const NULLABLE_HINT =
 const inputSchema = z.object({
   id: z.number().int().positive().describe('工单 id'),
   subject: z.string().optional(),
-  description: z.string().optional(),
+  description: z.string().optional().describe('新描述，支持 Markdown 写法'),
   status: z.union([z.string(), z.number()]).optional().describe('目标状态 id；先看 allowed_statuses'),
   tracker: z.union([z.string(), z.number()]).optional(),
   priority: z.union([z.string(), z.number()]).optional(),
@@ -24,7 +24,7 @@ const inputSchema = z.object({
   done_ratio: z.number().int().min(0).max(100).optional(),
   estimated_hours: z.number().min(0).nullable().optional().describe('预估工时；null 表示清空'),
   is_private: z.boolean().optional(),
-  notes: z.string().optional().describe('同时追加一条评论'),
+  notes: z.string().optional().describe('同时追加一条评论，支持 Markdown 写法'),
   private_notes: z.boolean().optional().describe('评论是否私有（需要 set_notes_private 权限）'),
   nil_fields: z
     .array(z.string())

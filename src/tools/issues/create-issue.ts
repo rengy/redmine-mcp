@@ -8,7 +8,7 @@ import { type ToolDefinition, WRITE } from '../types.js';
 const inputSchema = z.object({
   project: z.string().describe('项目 id 或 identifier（必填）'),
   subject: z.string().min(1).describe('标题（必填）'),
-  description: z.string().optional().describe('描述，支持 CommonMark/Textile（取决于实例设置）'),
+  description: z.string().optional().describe('描述，支持 Markdown 写法'),
   tracker: z.union([z.string(), z.number()]).optional().describe('工单类型 id；缺省用项目默认类型'),
   status: z.union([z.string(), z.number()]).optional().describe('初始状态 id；缺省用类型的默认状态'),
   priority: z.union([z.string(), z.number()]).optional().describe('优先级 id'),
@@ -43,7 +43,7 @@ const inputSchema = z.object({
 export const createIssueTool: ToolDefinition = {
   name: 'redmine_create_issue',
   title: '创建工单',
-  description: '在指定项目创建工单，支持 dry_run 预演。',
+  description: '在指定项目创建工单；各类 id 可用 redmine_get_project_context 一次取齐，支持 dry_run 预演。',
   toolset: 'issues',
   minMode: 'standard',
   inputSchema,

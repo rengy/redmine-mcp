@@ -67,7 +67,7 @@
 | `name` | string | 否 |  | 按姓名或登录名模糊搜索 |
 | `group_id` | integer | 否 |  | 限定某个用户组 |
 | `status` | integer | 否 |  | 1=激活 2=注册未激活 3=锁定 |
-| `limit` | integer | 否 | `25` | 每页条数，上限 100 |
+| `limit` | integer | 否 | `25` | 每页条数；更多用返回的 next_offset 继续 |
 | `offset` | integer | 否 |  | 起始偏移 |
 | `page` | integer | 否 |  | 页码，与 offset 二选一 |
 
@@ -100,7 +100,7 @@
 | `identifier` | string | 否 |  | 项目 identifier，精确匹配；给了它就不再翻页 |
 | `name_like` | string | 否 |  | 按名称或 identifier 模糊过滤 |
 | `status` | integer | 否 |  | 1=在用 5=已关闭 9=已归档 |
-| `limit` | integer | 否 | `100` | 每页条数，上限 100 |
+| `limit` | integer | 否 | `100` | 每页条数；更多用返回的 next_offset 继续 |
 | `offset` | integer | 否 |  | 起始偏移 |
 | `page` | integer | 否 |  | 页码，与 offset 二选一 |
 
@@ -180,7 +180,7 @@
 | `keyword` | string | 否 |  | 标题关键词，模糊匹配 |
 | `sort` | string | 否 | `"updated_on:desc,id"` | 排序，例如 priority:desc,updated_on:desc |
 | `include` | array<`attachments` \\| `relations`> | 否 | `[]` | 只支持 attachments / relations |
-| `limit` | integer | 否 | `25` | 返回条数 |
+| `limit` | integer | 否 | `25` | 返回条数；更多用返回的 next_offset 继续 |
 | `offset` | integer | 否 |  |  |
 | `page` | integer | 否 |  |  |
 
@@ -238,7 +238,7 @@
 |:--|:--|:--:|:--|:--|
 | `project` | string | 是 |  | 项目 id 或 identifier（必填） |
 | `subject` | string | 是 |  | 标题（必填） |
-| `description` | string | 否 |  | 描述，支持 CommonMark/Textile（取决于实例设置） |
+| `description` | string | 否 |  | 描述，支持 Markdown 写法 |
 | `tracker` | string,number | 否 |  | 工单类型 id；缺省用项目默认类型 |
 | `status` | string,number | 否 |  | 初始状态 id；缺省用类型的默认状态 |
 | `priority` | string,number | 否 |  | 优先级 id |
@@ -264,7 +264,7 @@
 |:--|:--|:--:|:--|:--|
 | `id` | integer | 是 |  | 工单 id |
 | `subject` | string | 否 |  |  |
-| `description` | string | 否 |  |  |
+| `description` | string | 否 |  | 新描述，支持 Markdown 写法 |
 | `status` | string,number | 否 |  | 目标状态 id；先看 allowed_statuses |
 | `tracker` | string,number | 否 |  |  |
 | `priority` | string,number | 否 |  |  |
@@ -277,7 +277,7 @@
 | `done_ratio` | integer | 否 |  |  |
 | `estimated_hours` | number \\| null | 否 |  | 预估工时；null 表示清空 |
 | `is_private` | boolean | 否 |  |  |
-| `notes` | string | 否 |  | 同时追加一条评论 |
+| `notes` | string | 否 |  | 同时追加一条评论，支持 Markdown 写法 |
 | `private_notes` | boolean | 否 |  | 评论是否私有（需要 set_notes_private 权限） |
 | `nil_fields` | array<string> | 否 |  | 要清空的字段名（不要用 null）。可清空：assigned_to/category/fixed_version/parent_issue/start_date/due_date/estimated_hours |
 | `lock_version` | integer | 否 |  | 版本号；与当前不一致会返回冲突 |
@@ -294,7 +294,7 @@
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |:--|:--|:--:|:--|:--|
 | `id` | integer | 是 |  | 工单 id |
-| `notes` | string | 是 |  | 评论内容 |
+| `notes` | string | 是 |  | 评论内容，支持 Markdown 写法 |
 | `private_notes` | boolean | 否 | `false` | 是否私有评论（需要 set_notes_private 权限） |
 | `verify` | boolean | 否 | `false` | true 时回读一次以返回 journal id |
 
@@ -407,7 +407,7 @@
 | `project` | string | 是 |  | 项目 id 或 identifier |
 | `title_like` | string | 否 |  | 按标题模糊过滤（本地匹配） |
 | `order` | `title` \\| `updated_on` | 否 | `"title"` | 排序字段 |
-| `limit` | integer | 否 | `100` |  |
+| `limit` | integer | 否 | `100` | 每页条数；更多用返回的 next_offset 继续 |
 | `offset` | integer | 否 |  |  |
 | `page` | integer | 否 |  |  |
 
@@ -430,7 +430,7 @@
 |:--|:--|:--:|:--|:--|
 | `project` | string | 是 |  | 项目 id 或 identifier |
 | `title` | string | 是 |  | 页面标题（平铺字符串；层级用 parent_title 建立） |
-| `text` | string | 是 |  | 页面正文（格式由实例设置决定：CommonMark 或 Textile） |
+| `text` | string | 是 |  | 页面正文，支持 Markdown 写法 |
 | `comments` | string | 否 |  | 版本说明 |
 | `parent_title` | string | 否 |  | 父页面标题 |
 | `expected_version` | integer | 否 |  | 版本号；与当前不一致会返回冲突 |
@@ -479,7 +479,7 @@
 | `user_id` | integer \\| string | 否 |  | 限定某个用户，或 me |
 | `spent_on` | string | 否 |  | 工时日期：>=2026-12-01 / <=2026-12-31 / 裸日期 |
 | `activity_id` | integer | 否 |  | 活动类型 id |
-| `limit` | integer | 否 | `25` |  |
+| `limit` | integer | 否 | `25` | 每页条数；更多用返回的 next_offset 继续 |
 | `offset` | integer | 否 |  |  |
 | `page` | integer | 否 |  |  |
 
@@ -550,7 +550,7 @@
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |:--|:--|:--:|:--|:--|
 | `project_id` | integer | 否 |  | 只看某个项目下的查询 |
-| `limit` | integer | 否 | `25` |  |
+| `limit` | integer | 否 | `25` | 每页条数；更多用返回的 next_offset 继续 |
 | `offset` | integer | 否 |  |  |
 | `page` | integer | 否 |  |  |
 

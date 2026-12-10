@@ -9,7 +9,7 @@ const inputSchema = z.object({
   name: z.string().optional().describe('按姓名或登录名模糊搜索'),
   group_id: z.number().int().positive().optional().describe('限定某个用户组'),
   status: z.number().int().min(1).max(3).optional().describe('1=激活 2=注册未激活 3=锁定'),
-  limit: z.number().int().min(1).max(100).default(25).describe('每页条数，上限 100'),
+  limit: z.number().int().min(1).max(100).default(25).describe('每页条数；更多用返回的 next_offset 继续'),
   offset: z.number().int().min(0).optional().describe('起始偏移'),
   page: z.number().int().min(1).optional().describe('页码，与 offset 二选一'),
 });

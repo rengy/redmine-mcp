@@ -47,7 +47,7 @@ const inputSchema = z.object({
     .array(z.enum(['attachments', 'relations']))
     .default([])
     .describe('只支持 attachments / relations'),
-  limit: z.number().int().min(1).max(500).default(25).describe('返回条数'),
+  limit: z.number().int().min(1).max(500).default(25).describe('返回条数；更多用返回的 next_offset 继续'),
   offset: z.number().int().min(0).optional(),
   page: z.number().int().min(1).optional(),
 });
