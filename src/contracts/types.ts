@@ -390,6 +390,10 @@ export interface CompletionPeriod {
   start: string;
   end: string;
   label: string;
+  /** 含首尾的天数 */
+  days?: number;
+  /** 上一周期的推导规则：整周 → 上周、整月/月初至今 → 上月，其余按等长 */
+  rule?: 'week' | 'month' | 'equal';
 }
 
 export interface CompletionBucket {

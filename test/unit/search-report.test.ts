@@ -193,10 +193,12 @@ describe('report-service', () => {
     expect(analysis.by_developer[0]).toMatchObject({ user_id: 7, role: '研发', completed: 1 });
     expect(analysis.by_tester[0]).toMatchObject({ user_id: 9, role: '测试', completed: 1 });
     expect(analysis.by_tracker[0]?.name).toBe('任务');
-    expect(analysis.prev_period?.period).toEqual({
-      start: '2026-11-21',
+    // 2026-12-01 是月初、结束日是「今天」，按规则上一周期取上月整月
+    expect(analysis.prev_period?.period).toMatchObject({
+      start: '2026-11-01',
       end: '2026-11-30',
-      label: '2026-11-21 ~ 2026-11-30',
+      rule: 'month',
+      days: 30,
     });
   });
 

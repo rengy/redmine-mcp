@@ -47,12 +47,15 @@ async function main(): Promise<number> {
   const base = month ? monthRange(month) : monthRange(previousMonth(todayInZone(config.timezone)));
   const start = argValue(argv, 'start') ?? base.start;
   const end = argValue(argv, 'end') ?? base.end;
-  const compareStart = argValue(argv, 'compare-start') ?? addDays(end, 1);
-  const compareEnd = argValue(argv, 'compare-end') ?? todayInZone(config.timezone);
-
-  process.stdout.write(`统计范围 ${start} ~ ${end}，对比期 ${compareStart} ~ ${compareEnd}\n`);
-
+  process.stdout.write(`统计范围 ${start} ~ ${end}\n`);
   const main = await analyzeCompletion(ctx, { start, end, projects });
+
+  // 没显式给对比期时，用上一周期（整周/整月/等长，规则见 report-service.resolvePreviousPeriod）
+  const fallbackPrev = main.prev_period?.period;
+  const compareStart = argValue(argv, 'compare-start') ?? fallbackPrev?.start ?? addDays(end, 1);
+  const compareEnd = argValue(argv, 'compare-end') ?? fallbackPrev?.end ?? todayInZone(config.timezone);
+  process.stdout.write(`对比期 ${compareStart} ~ ${compareEnd}\n`);
+
   const compare = await analyzeCompletion(ctx, { start: compareStart, end: compareEnd, projects });
 
   const projectLabel = projects.map((item) => item.name ?? item.id).join('、');

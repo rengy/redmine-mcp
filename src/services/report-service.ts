@@ -75,14 +75,85 @@ function resolvePeriod(timezone: string, start?: string, end?: string): Completi
     start: resolvedStart,
     end: resolvedEnd,
     label: resolvedStart === resolvedEnd ? resolvedStart : `${resolvedStart} ~ ${resolvedEnd}`,
+    days: dateDiffDays(resolvedStart, resolvedEnd) + 1,
   };
 }
 
-function previousPeriod(period: CompletionPeriod): CompletionPeriod {
-  const days = dateDiffDays(period.start, period.end);
-  const end = addDays(period.start, -1);
-  const start = addDays(end, -days);
-  return { start, end, label: start === end ? start : `${start} ~ ${end}` };
+/** 某天是周几：0=周日 … 6=周六 */
+function weekdayOf(date: string): number {
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  return Number.isFinite(ms) ? new Date(ms).getUTCDay() : 0;
+}
+
+function dayOfMonth(date: string): number {
+  return Number(date.slice(8, 10));
+}
+
+function lastDayOfMonth(date: string): string {
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(5, 7));
+  const next = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
+  return addDays(next, -1);
+}
+
+/**
+ * 上一统计周期的推导规则（优先级从高到低）：
+ * 1. 整周：start 是周一，且 end 是同周周日或今天（周末之前）→ 上周一 ~ 上周日
+ * 2. 整月 / 月初至今：start 是 1 号，且 end 是当月最后一天或今天 → 上月 1 号 ~ 上月最后一天
+ * 3. 其它：按等长向前推
+ *
+ * 规则会写进 `rule`，便于报告里解释「对比的是哪一段」。
+ */
+export function resolvePreviousPeriod(
+  period: CompletionPeriod,
+  timezone: string,
+  today = todayInZone(timezone),
+): CompletionPeriod {
+  const start = period.start;
+  const end = period.end;
+  const days = dateDiffDays(start, end) + 1;
+
+  const isMonday = weekdayOf(start) === 1;
+  const weekEnd = addDays(start, 6);
+  const weekLike = isMonday && (end === weekEnd || (end === today && end <= weekEnd));
+
+  if (weekLike) {
+    const prevStart = addDays(start, -7);
+    const prevEnd = addDays(start, -1);
+    return {
+      start: prevStart,
+      end: prevEnd,
+      label: `${prevStart} ~ ${prevEnd}`,
+      days: 7,
+      rule: 'week',
+    };
+  }
+
+  const isFirstDay = dayOfMonth(start) === 1;
+  const monthEnd = lastDayOfMonth(start);
+  const monthLike = isFirstDay && (end === monthEnd || (end === today && end <= monthEnd));
+
+  if (monthLike) {
+    const prevStart = `${addDays(`${start.slice(0, 7)}-01`, -1).slice(0, 7)}-01`;
+    const prevEnd = lastDayOfMonth(prevStart);
+    return {
+      start: prevStart,
+      end: prevEnd,
+      label: `${prevStart} ~ ${prevEnd}`,
+      days: dateDiffDays(prevStart, prevEnd) + 1,
+      rule: 'month',
+    };
+  }
+
+  const prevEnd = addDays(start, -1);
+  const prevStart = addDays(prevEnd, -(days - 1));
+  return {
+    start: prevStart,
+    end: prevEnd,
+    label: prevStart === prevEnd ? prevStart : `${prevStart} ~ ${prevEnd}`,
+    days,
+    rule: 'equal',
+  };
 }
 
 /** 用状态名解析出 id 集合；找不到时给出提示而不是静默空集 */
@@ -399,7 +470,7 @@ function aggregate(
  */
 export async function analyzeCompletion(ctx: AppContext, options: AnalyzeOptions = {}): Promise<CompletionAnalysis> {
   const period = resolvePeriod(ctx.config.timezone, options.start, options.end);
-  const prevPeriod = previousPeriod(period);
+  const prevPeriod = resolvePreviousPeriod(period, ctx.config.timezone);
   const includePrev = options.includePrevPeriod ?? true;
 
   const fromCache = await analysisFromCache(ctx, options, period, prevPeriod, includePrev).catch(() => undefined);
@@ -796,6 +867,8 @@ function barList(items: Array<{ label: string; value: number; note?: string }>):
   return `<div class="bars">${rows}</div>`;
 }
 
+const RULE_LABEL: Record<string, string> = { week: '上周', month: '上月', equal: '等长周期' };
+
 function overviewCards(analysis: CompletionAnalysis): string {
   const prev = analysis.prev_period?.totals.completed ?? 0;
   const delta = prev === 0 ? null : Math.round(((analysis.totals.completed - prev) / prev) * 1000) / 10;
@@ -806,10 +879,19 @@ function overviewCards(analysis: CompletionAnalysis): string {
     ) + 1,
   );
   const average = Math.round((analysis.totals.completed / days) * 10) / 10;
+  const prevPeriod = analysis.prev_period?.period;
+  const ruleLabel = (prevPeriod?.rule && RULE_LABEL[prevPeriod.rule]) || '等长周期';
+  const prevDays = prevPeriod?.days ?? days;
+  const prevAverage = prevDays > 0 ? Math.round((prev / prevDays) * 10) / 10 : 0;
+  // 周期长度不同时（月初至今 vs 上月全月），同时给出日均口径，避免误读
+  const deltaHint =
+    prevDays !== days && prev > 0
+      ? `日均 ${average} vs ${prevAverage}（${average >= prevAverage ? '+' : ''}${Math.round(((average - prevAverage) / prevAverage) * 1000) / 10}%）`
+      : '对比等长周期';
   return `<div class="cards">
     <div class="card"><div class="label">关单数（含拒绝）</div><div class="value">${analysis.totals.completed}</div><div class="hint">共 ${days} 天</div></div>
-    <div class="card"><div class="label">上一周期</div><div class="value">${prev}</div><div class="hint">${analysis.prev_period ? escapeHtml(analysis.prev_period.period.label) : '未计算'}</div></div>
-    <div class="card"><div class="label">环比</div><div class="value">${deltaBadge(delta)}</div><div class="hint">对比等长周期</div></div>
+    <div class="card"><div class="label">上一周期（${escapeHtml(ruleLabel)}）</div><div class="value">${prev}</div><div class="hint">${analysis.prev_period ? `${escapeHtml(analysis.prev_period.period.label)}${prevPeriod?.days ? `，${prevPeriod.days} 天` : ''}` : '未计算'}</div></div>
+    <div class="card"><div class="label">环比</div><div class="value">${deltaBadge(delta)}</div><div class="hint">${escapeHtml(deltaHint)}</div></div>
     <div class="card"><div class="label">日均</div><div class="value">${average}</div><div class="hint">个/天</div></div>
     <div class="card"><div class="label">未归属</div><div class="value">${analysis.unattributed ?? 0}</div><div class="hint">产品/空岗关单</div></div>
   </div>`;
