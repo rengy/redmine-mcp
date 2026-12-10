@@ -175,9 +175,8 @@ async function analysisFromCache(
   }
 
   const projectIds = resolved.flatMap((item) => (item.numericId !== undefined ? [String(item.numericId)] : []));
-  const completedNames = new Set(ctx.config.reports.statusAliases.completed.map((name) => name.trim()).filter(Boolean));
-  const totals = aggregate(current, projectIds, memberRole, completedNames);
-  const prevTotals = includePrev ? aggregate(previous, projectIds, memberRole, completedNames) : undefined;
+  const totals = aggregate(current, projectIds, memberRole);
+  const prevTotals = includePrev ? aggregate(previous, projectIds, memberRole) : undefined;
 
   const toBuckets = (
     map: Map<string, { name: string; count: number }>,
@@ -220,7 +219,7 @@ async function analysisFromCache(
     by_developer: [...totals.byDeveloper.entries()]
       .map(([userId, value]) => ({
         user_id: userId,
-        name: memberName.get(userId) ?? String(userId),
+        name: memberName.get(userId) ?? value.name,
         role: memberRole.get(userId) ?? '研发',
         completed: value.count,
         with_test: 0,
@@ -229,7 +228,7 @@ async function analysisFromCache(
     by_tester: [...totals.byTester.entries()]
       .map(([userId, value]) => ({
         user_id: userId,
-        name: memberName.get(userId) ?? String(userId),
+        name: memberName.get(userId) ?? value.name,
         role: memberRole.get(userId) ?? '测试',
         completed: value.count,
         with_test: 0,
@@ -257,6 +256,11 @@ function deltaOf(current: number, previous: number): number | null {
   return Math.round(((current - previous) / previous) * 1000) / 10;
 }
 
+interface UserBucket {
+  name: string;
+  count: number;
+}
+
 interface CacheAggregate {
   byProject: Map<string, number>;
   byProjectBuckets: Map<string, { name: string; count: number }>;
@@ -264,15 +268,14 @@ interface CacheAggregate {
   byPriorityBuckets: Map<string, { name: string; count: number }>;
   byTracker: Map<string, number>;
   byPriority: Map<string, number>;
-  byDeveloper: Map<number, { count: number; rejected: number }>;
-  byTester: Map<number, { count: number; rejected: number }>;
+  byDeveloper: Map<number, UserBucket>;
+  byTester: Map<number, UserBucket>;
 }
 
 function aggregate(
   rows: import('../cache/store.js').ClosedIssueRow[],
   projectIds: string[],
   memberRole: Map<number, MemberRole>,
-  completedNames: Set<string>,
 ): CacheAggregate {
   const byProject = new Map<string, number>();
   const byProjectBuckets = new Map<string, { name: string; count: number }>();
@@ -284,8 +287,16 @@ function aggregate(
   const byPriorityBuckets = new Map<string, { name: string; count: number }>();
   const byTracker = new Map<string, number>();
   const byPriority = new Map<string, number>();
-  const byDeveloper = new Map<number, { count: number; rejected: number }>();
-  const byTester = new Map<number, { count: number; rejected: number }>();
+  const byDeveloper = new Map<number, UserBucket>();
+  const byTester = new Map<number, UserBucket>();
+  // 没有配置成员与角色时，按「谁把状态改成待测试/关闭」直接归属
+  const roleFilter = memberRole.size > 0;
+  const bump = (map: Map<number, UserBucket>, userId: number, name: string | null): void => {
+    const entry = map.get(userId) ?? { name: name ?? String(userId), count: 0 };
+    entry.count += 1;
+    if (name && entry.name === String(userId)) entry.name = name;
+    map.set(userId, entry);
+  };
 
   for (const row of rows) {
     const projectKey = String(row.project_id);
@@ -309,30 +320,27 @@ function aggregate(
     byPriorityBuckets.set(priorityKey, priorityBucket);
     byPriority.set(priorityKey, (byPriority.get(priorityKey) ?? 0) + 1);
 
-    const rejected = row.first_closed_status_name && completedNames.has(row.first_closed_status_name) ? 0 : 1;
-
-    const developerId =
-      row.first_pending_test_user_id !== null && memberRole.get(row.first_pending_test_user_id) === '研发'
+    // 没配置成员表时只能按动作归属：研发 = 把状态改成待测试的人，测试 = 关单的人。
+    // 配置了成员表才允许「关单人兜底为研发」，否则会把测试人员也算成研发。
+    const developerId = !roleFilter
+      ? (row.first_pending_test_user_id ?? undefined)
+      : row.first_pending_test_user_id !== null && memberRole.get(row.first_pending_test_user_id) === '研发'
         ? row.first_pending_test_user_id
         : row.first_closed_user_id !== null && memberRole.get(row.first_closed_user_id) === '研发'
           ? row.first_closed_user_id
           : undefined;
-    if (developerId !== undefined) {
-      const entry = byDeveloper.get(developerId) ?? { count: 0, rejected: 0 };
-      entry.count += 1;
-      entry.rejected += rejected;
-      byDeveloper.set(developerId, entry);
+    if (developerId !== undefined && developerId !== null) {
+      const name =
+        developerId === row.first_pending_test_user_id ? row.first_pending_test_user_name : row.first_closed_user_name;
+      bump(byDeveloper, developerId, name);
     }
 
     const testerId =
-      row.first_closed_user_id !== null && memberRole.get(row.first_closed_user_id) === '测试'
+      row.first_closed_user_id !== null && (!roleFilter || memberRole.get(row.first_closed_user_id) === '测试')
         ? row.first_closed_user_id
         : undefined;
-    if (testerId !== undefined) {
-      const entry = byTester.get(testerId) ?? { count: 0, rejected: 0 };
-      entry.count += 1;
-      entry.rejected += rejected;
-      byTester.set(testerId, entry);
+    if (testerId !== undefined && testerId !== null) {
+      bump(byTester, testerId, row.first_closed_user_name);
     }
   }
 
