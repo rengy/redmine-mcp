@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.0 开发中 · Markdown 渲染验证（2026-12-10）
+
+在 `redmine.example.com` 上用样本工单 **#100006** 实测了工单描述与评论的正文渲染能力，结论写入
+[`docs/markdown-support.md`](docs/markdown-support.md)。
+
+### 结论摘要
+
+- 实例正文格式为 **CommonMark**（commonmarker），启用 table / strikethrough / autolink / footnotes /
+  tasklist / alerts / tagfilter / cjk_friendly_emphasis；**shortcodes 关闭**、**hardbreaks 开启**
+- 支持：H1~H4、粗体/斜体/删除线/行内代码、围栏代码块（带语法高亮）、嵌套列表、任务清单、表格（含对齐）、
+  引用、分割线、图片、脚注、`> [!NOTE]` 告警块、行内 HTML（`<b>`/`<span style>` 保留，`<script>` 转义）
+- 不支持：`{{宏}}`（原样输出）、`:emoji:` 短码
+- **自动链接有边界要求**：`#123` 与 `@login` 前面必须是空格或左括号；
+  紧跟中文标点（`：`/`，`/`、`）不会成链，后面跟中文句号不影响
+- **单换行即 `<br>`**（hardbreaks），多段建议用空行
+
+### 因此产生的改动
+
+- `src/instructions.ts` 增加第 9 条写作约定：用 CommonMark、单换行即换行、引用/提及要留空格、宏与 emoji 不生效
+- 新增 `docs/markdown-support.md`：逐项实测表 + 边界规则 + 复现步骤 + 版本相关性
+
 ## 0.1.0（2026-12-10）
 
 全部里程碑完成：**41 个工具**（read-only 27 / standard 36 / full 41），stdio + streamable-http 双传输。

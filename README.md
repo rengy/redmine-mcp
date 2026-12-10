@@ -20,6 +20,7 @@ npx @fzdz/redmine-mcp --print-tools
 | [docs/tool-spec.md](docs/tool-spec.md) | 41 个 MCP 工具的参数 / 端点 / 返回 / 错误，以及与现有技能命令的覆盖映射 |
 | [docs/api-compatibility.md](docs/api-compatibility.md) | Redmine 版本判定证据链、6.0.x / 6.1.x / 7.0.1 差异、兼容性矩阵、升级路径 |
 | [docs/redmine-skill-api-inventory.md](docs/redmine-skill-api-inventory.md) | `plugins/redmine/skills/redmine` 脚本的 REST 端点与字段逆向（含已知缺陷） |
+| [docs/markdown-support.md](docs/markdown-support.md) | 工单描述/评论的 Markdown 实测支持矩阵与写作约定（含自动链接边界规则） |
 | [docs/contracts/types.ts](docs/contracts/types.ts) | 接口契约：配置、工具定义、17 个错误码、分页信封、确认令牌、Redmine DTO、报告 |
 | [docs/contracts/env.md](docs/contracts/env.md) | 环境变量与配置契约（含与现有 `REDMINE_API_*` 的兼容映射） |
 | [config.schema.json](config.schema.json) | 配置文件 JSON Schema（编码阶段改为由 zod 生成） |
