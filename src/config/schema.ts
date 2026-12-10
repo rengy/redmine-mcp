@@ -13,6 +13,7 @@ export const TOOLSETS = [
   'search',
   'reports',
   'admin',
+  'cache',
 ] as const;
 export type Toolset = (typeof TOOLSETS)[number];
 
@@ -41,6 +42,7 @@ export const DEFAULT_TOOLSETS: Toolset[] = [
   'wiki',
   'search',
   'reports',
+  'cache',
 ];
 
 export const DEFAULTS = {
@@ -52,6 +54,15 @@ export const DEFAULTS = {
   httpPath: '/mcp',
   metadataTtlSeconds: 300,
   cacheMaxEntries: 200,
+  cacheOpenTtlSeconds: 30,
+  cacheClosedTtlSeconds: 86_400,
+  cacheClosedImmutableAfterDays: 30,
+  cacheAutoFillLimit: 20,
+  cacheSyncWindowDays: 90,
+  cacheCoverageGuardDays: 30,
+  cacheMaxSyncIssues: 2_000,
+  cachePruneAfterDays: 180,
+  cacheMaxDbSizeMb: 512,
   confirmTtlSeconds: 120,
   maxUploadBytes: 52_428_800,
   maxDownloadBytes: 104_857_600,
@@ -111,8 +122,24 @@ const policyFileSchema = z.object({
 });
 
 const cacheFileSchema = z.object({
+  enabled: z.boolean().optional(),
+  driver: z.enum(['sqlite', 'memory', 'off']).optional(),
+  path: z.string().min(1).optional(),
   metadataTtlSeconds: z.number().int().min(0).max(3_600).optional(),
   maxEntries: z.number().int().min(0).max(5_000).optional(),
+  storeJournals: z.boolean().optional(),
+  openIssueTtlSeconds: z.number().int().min(0).max(86_400).optional(),
+  closedIssueTtlSeconds: z.number().int().min(0).max(2_592_000).optional(),
+  closedImmutableAfterDays: z.number().int().min(0).max(3_650).optional(),
+  autoFillOnList: z.boolean().optional(),
+  autoFillLimit: z.number().int().min(0).max(200).optional(),
+  autoSyncBeforeReport: z.boolean().optional(),
+  syncWindowDays: z.number().int().min(1).max(1_825).optional(),
+  coverageGuardDays: z.number().int().min(0).max(365).optional(),
+  maxSyncIssuesPerRun: z.number().int().min(10).max(50_000).optional(),
+  syncConcurrency: z.number().int().min(1).max(8).optional(),
+  pruneAfterDays: z.number().int().min(7).max(3_650).optional(),
+  maxDbSizeMb: z.number().int().min(16).max(8_192).optional(),
 });
 
 const reportsFileSchema = z.object({
@@ -121,6 +148,7 @@ const reportsFileSchema = z.object({
     .object({
       pending_test: z.array(z.string()).optional(),
       completed: z.array(z.string()).optional(),
+      closed: z.array(z.string()).optional(),
     })
     .optional(),
   projects: z
@@ -208,8 +236,50 @@ export interface PolicyConfig {
 }
 
 export interface CacheConfig {
+  enabled: boolean;
+  driver: 'sqlite' | 'memory' | 'off';
+  /** 缓存目录；文件名按 baseUrl 生成 */
+  path: string;
   metadataTtlSeconds: number;
   maxEntries: number;
+  storeJournals: boolean;
+  openIssueTtlSeconds: number;
+  closedIssueTtlSeconds: number;
+  closedImmutableAfterDays: number;
+  autoFillOnList: boolean;
+  autoFillLimit: number;
+  autoSyncBeforeReport: boolean;
+  syncWindowDays: number;
+  coverageGuardDays: number;
+  maxSyncIssuesPerRun: number;
+  syncConcurrency: number;
+  pruneAfterDays: number;
+  maxDbSizeMb: number;
+}
+
+/** 默认缓存配置（测试与内部构造用；正式加载走 config/load.ts） */
+export function defaultCacheConfig(overrides: Partial<CacheConfig> = {}): CacheConfig {
+  return {
+    enabled: true,
+    driver: 'sqlite',
+    path: '.cache/redmine-mcp',
+    metadataTtlSeconds: DEFAULTS.metadataTtlSeconds,
+    maxEntries: DEFAULTS.cacheMaxEntries,
+    storeJournals: true,
+    openIssueTtlSeconds: DEFAULTS.cacheOpenTtlSeconds,
+    closedIssueTtlSeconds: DEFAULTS.cacheClosedTtlSeconds,
+    closedImmutableAfterDays: DEFAULTS.cacheClosedImmutableAfterDays,
+    autoFillOnList: true,
+    autoFillLimit: DEFAULTS.cacheAutoFillLimit,
+    autoSyncBeforeReport: true,
+    syncWindowDays: DEFAULTS.cacheSyncWindowDays,
+    coverageGuardDays: DEFAULTS.cacheCoverageGuardDays,
+    maxSyncIssuesPerRun: DEFAULTS.cacheMaxSyncIssues,
+    syncConcurrency: DEFAULTS.concurrency,
+    pruneAfterDays: DEFAULTS.cachePruneAfterDays,
+    maxDbSizeMb: DEFAULTS.cacheMaxDbSizeMb,
+    ...overrides,
+  };
 }
 
 export interface ReportProjectConfig {
@@ -226,7 +296,10 @@ export interface ReportMemberConfig {
 
 export interface ReportStatusAliases {
   pending_test: string[];
+  /** 已完成类状态名（用于把关闭拆成已完成/已拒绝） */
   completed: string[];
+  /** 关闭类状态名（首次关闭时间线的判定集合，本实例=已完成+已拒绝） */
+  closed: string[];
 }
 
 export interface ReportsConfig {

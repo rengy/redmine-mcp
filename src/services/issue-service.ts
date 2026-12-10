@@ -24,6 +24,7 @@ import {
 } from '../redmine/dto.js';
 import { RedmineError } from '../redmine/errors.js';
 import { issuePath, issueRelationsPath, issuesPath, STATIC_PATHS } from '../redmine/paths.js';
+import { attachTimelines, rememberIssueDetail } from './cache-service.js';
 import { envelope } from './pagination.js';
 
 /** index 接口只支持这两个 include，其它会被 Redmine 静默忽略 */
@@ -165,6 +166,12 @@ export async function listIssues(
     if (page.length === 0 || offset >= total) break;
   }
 
+  try {
+    await attachTimelines(ctx, items);
+  } catch {
+    // 富化失败不影响列表本身
+  }
+
   return envelope({
     items,
     totalCount: total,
@@ -181,7 +188,12 @@ export interface GetIssueOptions {
   maxDescriptionChars?: number;
 }
 
-export async function getIssue(ctx: AppContext, id: number, options: GetIssueOptions = {}): Promise<IssueDetail> {
+/** 直接打 Redmine 的详情拉取（不做缓存）；sync 与缓存写入内部使用 */
+export async function fetchIssueDetail(
+  ctx: AppContext,
+  id: number,
+  options: GetIssueOptions = {},
+): Promise<IssueDetail> {
   const baseUrl = ctx.config.redmine.baseUrl;
   const include = (options.include ?? []).filter((item) => DETAIL_INCLUDES.has(item));
   const payload = await ctx.client.getJson<unknown>(issuePath(id), {
@@ -417,6 +429,32 @@ export async function listIssueRelations(
 }
 
 /** 供工时/报告等后续功能复用：一次拿到 statuses 的 id→名称映射 */
+/**
+ * 取工单详情。
+ *
+ * 缓存启用时会顺带把 journals 拉全并写入缓存（供时间线与统计），
+ * 但**响应仍来自实时请求**，避免回放陈旧数据。
+ */
+export async function getIssue(ctx: AppContext, id: number, options: GetIssueOptions = {}): Promise<IssueDetail> {
+  const cacheEnabled = ctx.config.cache.enabled && ctx.config.cache.driver !== 'off';
+  if (!cacheEnabled) return fetchIssueDetail(ctx, id, options);
+
+  const include = [...new Set([...(options.include ?? []), 'journals'])];
+  const detail = await fetchIssueDetail(ctx, id, {
+    ...options,
+    include,
+    journalLimit: Math.max(options.journalLimit ?? 20, 1_000),
+  });
+
+  await rememberIssueDetail(ctx, detail);
+
+  const limit = options.journalLimit ?? 20;
+  if (detail.journals && detail.journals.length > limit) {
+    detail.journals = detail.journals.slice(0, limit);
+  }
+  return detail;
+}
+
 export async function statusMap(ctx: AppContext): Promise<Map<number, string>> {
   const payload = await ctx.cache.memo('meta:statuses', async () =>
     ctx.client.getJson<{ issue_statuses?: unknown[] }>(STATIC_PATHS.statuses),

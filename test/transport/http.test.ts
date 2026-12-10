@@ -1,7 +1,7 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAppContext } from '../../src/app.js';
-import type { AppConfig } from '../../src/config/schema.js';
+import { type AppConfig, defaultCacheConfig } from '../../src/config/schema.js';
 import { silentLogger } from '../../src/infra/logger.js';
 import { type HttpRunningTransport, startHttpServer } from '../../src/transports/http.js';
 
@@ -30,7 +30,7 @@ function testConfig(): AppConfig {
     },
     tools: {
       mode: 'read-only',
-      toolsets: ['discovery', 'metadata', 'projects', 'issues', 'attachments', 'wiki', 'search', 'reports'],
+      toolsets: ['discovery', 'metadata', 'projects', 'issues', 'attachments', 'wiki', 'search', 'reports', 'cache'],
     },
     policy: {
       allowedProjects: [],
@@ -42,7 +42,7 @@ function testConfig(): AppConfig {
       maxUploadBytes: 1024,
       maxDownloadBytes: 1024,
     },
-    cache: { metadataTtlSeconds: 0, maxEntries: 10 },
+    cache: defaultCacheConfig({ metadataTtlSeconds: 0, maxEntries: 10, enabled: false }),
     reports: {
       outputDir: '/tmp',
       statusAliases: { pending_test: ['待测试'], completed: ['已完成'] },
@@ -76,7 +76,7 @@ describe('streamable http transport', () => {
     };
     expect(body.status).toBe('ok');
     expect(body.transport).toBe('http');
-    expect(body.tools).toBe(25);
+    expect(body.tools).toBe(26);
     expect(body.redmine.api_key_source).toBe('env');
     // 不能泄露密钥
     expect(JSON.stringify(body)).not.toContain('test-key');
@@ -127,7 +127,7 @@ describe('streamable http transport', () => {
     try {
       await client.connect(transport);
       const listed = await client.listTools();
-      expect(listed.tools).toHaveLength(25);
+      expect(listed.tools).toHaveLength(26);
 
       const result = await client.callTool({ name: 'redmine_get_service_info', arguments: {} });
       expect(result.isError).toBeFalsy();

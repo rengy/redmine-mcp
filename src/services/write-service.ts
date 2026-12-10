@@ -13,6 +13,7 @@ import {
   issueWatchersPath,
   relationPath,
 } from '../redmine/paths.js';
+import { forgetIssues, markIssuesStale } from './cache-service.js';
 import { getIssue } from './issue-service.js';
 import { getProject } from './project-service.js';
 
@@ -272,6 +273,7 @@ export async function createIssue(
   if (id === undefined) {
     throw new RedmineError('UPSTREAM_ERROR', '创建成功但响应里没有工单 id');
   }
+  await markIssuesStale(ctx, [id], 'local_write');
   return {
     kind: 'applied',
     value: { id, url: `${ctx.config.redmine.baseUrl}/issues/${id}`, warnings },
@@ -304,6 +306,7 @@ export async function updateIssue(
   }
 
   await ctx.client.putJson<unknown>(issuePath(options.id), { issue: fields });
+  await markIssuesStale(ctx, [options.id], 'local_write');
   const result: { id: number; changed: string[]; url: string; issue?: IssueSummary } = {
     id: options.id,
     changed: Object.keys(fields),
@@ -331,6 +334,7 @@ export async function addIssueNote(
     },
   });
 
+  await markIssuesStale(ctx, [options.id], 'local_write');
   const result: { journalId?: number; url: string } = {
     url: `${ctx.config.redmine.baseUrl}/issues/${options.id}`,
   };
@@ -358,6 +362,7 @@ export async function createIssueRelation(
   });
   const relationId = asNumber(asRecord(asRecord(payload)?.relation)?.id);
   if (relationId === undefined) throw new RedmineError('UPSTREAM_ERROR', '创建关联成功但响应里没有关系 id');
+  await markIssuesStale(ctx, [options.id, options.issueToId], 'local_write');
   return { relationId };
 }
 
@@ -417,6 +422,7 @@ export async function setIssueWatchers(
     }
   }
 
+  await markIssuesStale(ctx, [options.id], 'local_write');
   return outcome;
 }
 
@@ -493,6 +499,7 @@ export async function bulkUpdateIssues(
   });
 
   const updated = results.flatMap((item) => (item.ok ? [item.id] : []));
+  await markIssuesStale(ctx, updated, 'local_write');
   const failed = results.flatMap((item) => (item.ok ? [] : [{ id: item.id, code: item.code, message: item.message }]));
 
   return {
@@ -527,6 +534,7 @@ export async function deleteIssue(
   }
 
   await ctx.client.deleteJson<unknown>(issuePath(options.id));
+  await forgetIssues(ctx, [options.id]);
   return {
     kind: 'applied',
     value: { id: options.id, ...(backedUp ? { backed_up: backedUp } : {}) },

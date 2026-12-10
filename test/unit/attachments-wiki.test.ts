@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { type Dispatcher, MockAgent } from 'undici';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type AppContext, createAppContext } from '../../src/app.js';
-import type { AppConfig } from '../../src/config/schema.js';
+import { type AppConfig, defaultCacheConfig } from '../../src/config/schema.js';
 import { silentLogger } from '../../src/infra/logger.js';
 import { isWithinDirs, readUploadFile, resolveInDirs, safeFilename } from '../../src/infra/paths.js';
 import { RedmineClient } from '../../src/redmine/client.js';
@@ -51,7 +51,7 @@ function testConfig(overrides: Partial<AppConfig['policy']> = {}): AppConfig {
       maxDownloadBytes: 1024 * 1024,
       ...overrides,
     },
-    cache: { metadataTtlSeconds: 0, maxEntries: 10 },
+    cache: defaultCacheConfig({ metadataTtlSeconds: 0, maxEntries: 10, enabled: false }),
     reports: {
       outputDir: dir,
       statusAliases: { pending_test: ['待测试'], completed: ['已完成'] },

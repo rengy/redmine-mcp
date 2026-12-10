@@ -8,6 +8,9 @@ import { deleteAttachmentTool } from './attachments/delete-attachment.js';
 import { downloadAttachmentTool } from './attachments/download-attachment.js';
 import { getAttachmentTool } from './attachments/get-attachment.js';
 import { uploadFileTool } from './attachments/upload-file.js';
+import { cachePruneTool } from './cache/cache-prune.js';
+import { cacheStatusTool } from './cache/cache-status.js';
+import { syncCacheTool } from './cache/sync-cache.js';
 import { getCurrentUserTool } from './discovery/get-current-user.js';
 import { getServiceInfoTool } from './discovery/get-service-info.js';
 import { probeConnectionTool } from './discovery/probe-connection.js';
@@ -103,6 +106,10 @@ const ALL_TOOLS: ToolDefinition[] = [
   // admin（默认 toolset 不启用）
   listCustomFieldsTool,
   listQueriesTool,
+  // cache（本地持久缓存）
+  cacheStatusTool,
+  syncCacheTool,
+  cachePruneTool,
 ];
 
 const MODE_RANK: Record<Mode, number> = { 'read-only': 0, standard: 1, full: 2 };

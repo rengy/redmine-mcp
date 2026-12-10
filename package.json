@@ -38,7 +38,7 @@
     "check": "npm run lint && npm run typecheck && npm run schema:check && npm run test",
     "smoke": "tsx scripts/smoke.ts",
     "prepack": "npm run build",
-    "schema:generate": "tsx scripts/generate-config-schema.ts",
+    "schema:generate": "tsx scripts/generate-config-schema.ts && biome format --write config.schema.json",
     "schema:check": "tsx scripts/generate-config-schema.ts --check"
   },
   "dependencies": {

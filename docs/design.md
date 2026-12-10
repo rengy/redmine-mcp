@@ -332,7 +332,7 @@ export function selectTools(config: AppConfig): ToolDefinition[] {
 > **由变更历史推导出来的属性**（首次待测试 / 首次关闭），现算必须拉全部 journals
 > （实测近 7 天 300 单约 40s）。
 > 因此恢复持久缓存，并重做为可增量、可失效、可清理的两层结构。
-> 完整设计见 **[`docs/cache-design.md`](cache-design.md)**。
+> 完整设计见 **[`docs/cache-design.md`](cache-design.md)**（已落地：`src/cache/*` + `services/cache-service.ts`，真机校验见该文档 §16）。
 
 | 层 | 对象 | 策略 |
 |:--|:--|:--|

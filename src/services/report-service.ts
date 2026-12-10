@@ -10,13 +10,15 @@ import type {
   IssueStatusRef,
 } from '../contracts/types.js';
 import { mapLimit } from '../infra/async.js';
-import { addDays, todayInZone } from '../infra/time.js';
+import { addDays, startOfDayMs, todayInZone } from '../infra/time.js';
 import { asArray, asNumber, asRecord } from '../redmine/dto.js';
 import { RedmineError } from '../redmine/errors.js';
 import { issuesPath } from '../redmine/paths.js';
+import { ensureCoverage, getCacheRuntime, resolveProjectScope } from './cache-service.js';
 import { getIssue } from './issue-service.js';
 import { metadataLoaders } from './meta-service.js';
 import { fetchAllPages } from './pagination.js';
+import { getProject } from './project-service.js';
 
 export interface AnalyzeProjectInput {
   id: string;
@@ -98,6 +100,255 @@ function withinPeriod(at: string, period: CompletionPeriod): boolean {
 }
 
 /**
+ * 从本地缓存聚合（首次关闭口径）。
+ *
+ * 缓存不可用、或关闭集为空、或本次没有覆盖时返回 undefined，调用方降级为直连计算。
+ */
+async function analysisFromCache(
+  ctx: AppContext,
+  options: AnalyzeOptions,
+  period: CompletionPeriod,
+  prevPeriod: CompletionPeriod,
+  includePrev: boolean,
+): Promise<CompletionAnalysis | undefined> {
+  const runtime = await getCacheRuntime(ctx);
+  if (!runtime || runtime.alias.closed.size === 0) return undefined;
+
+  const projectInputs = (options.projects ?? ctx.config.reports.projects).map((item) => ({
+    id: String(item.id),
+    ...(item.name ? { name: item.name } : {}),
+    ...(item.abbr ? { abbr: item.abbr } : {}),
+  }));
+  if (projectInputs.length === 0) return undefined;
+
+  const coverage = await ensureCoverage(
+    ctx,
+    projectInputs.map((item) => item.id),
+    prevPeriod.start,
+  );
+
+  // 项目 identifier → 数字 id（缓存里存的是数字）
+  const resolved: Array<{ key: string; name: string; numericId?: number }> = [];
+  for (const item of projectInputs) {
+    let numericId = /^\d+$/.test(item.id) ? Number(item.id) : undefined;
+    if (numericId === undefined) {
+      try {
+        const project = await getProject(ctx, { project: item.id });
+        numericId = project?.id;
+      } catch {
+        numericId = undefined;
+      }
+    }
+    resolved.push({ key: String(numericId ?? item.id), name: item.name ?? item.abbr ?? item.id, numericId });
+  }
+  // 父项目的筛选会带出子项目，统计要把它们一起算上
+  const scopeIds: string[] = [];
+  for (const item of resolved) {
+    if (item.numericId === undefined) continue;
+    const recorded = runtime.store.projectScope(item.key);
+    const scope = recorded.length > 0 ? recorded : await resolveProjectScope(ctx, runtime, item.numericId);
+    for (const id of scope) scopeIds.push(String(id));
+  }
+  const numericIds = [...new Set(scopeIds)];
+  if (numericIds.length === 0) return undefined;
+
+  const startMs = startOfDayMs(period.start, ctx.config.timezone);
+  const endMs = startOfDayMs(addDays(period.end, 1), ctx.config.timezone) - 1;
+  const prevStartMs = startOfDayMs(prevPeriod.start, ctx.config.timezone);
+  const prevEndMs = startOfDayMs(addDays(prevPeriod.end, 1), ctx.config.timezone) - 1;
+  if (![startMs, endMs, prevStartMs, prevEndMs].every((value) => Number.isFinite(value))) return undefined;
+
+  const current = runtime.store.selectClosed(numericIds, isoUtc(startMs), isoUtc(endMs));
+  const previous = includePrev ? runtime.store.selectClosed(numericIds, isoUtc(prevStartMs), isoUtc(prevEndMs)) : [];
+
+  const warnings: string[] = [];
+  if (coverage.warning) warnings.push(coverage.warning);
+  if (coverage.syncedProjects && coverage.syncedProjects.length > 0) {
+    warnings.push(`已自动同步缓存：${coverage.syncedProjects.join(', ')}`);
+  }
+
+  const memberRole = new Map<number, MemberRole>();
+  const memberName = new Map<number, string>();
+  for (const member of options.members ?? ctx.config.reports.members) {
+    memberRole.set(member.user_id, member.role);
+    if (member.name) memberName.set(member.user_id, member.name);
+  }
+
+  const projectIds = resolved.flatMap((item) => (item.numericId !== undefined ? [String(item.numericId)] : []));
+  const completedNames = new Set(ctx.config.reports.statusAliases.completed.map((name) => name.trim()).filter(Boolean));
+  const totals = aggregate(current, projectIds, memberRole, completedNames);
+  const prevTotals = includePrev ? aggregate(previous, projectIds, memberRole, completedNames) : undefined;
+
+  const toBuckets = (
+    map: Map<string, { name: string; count: number }>,
+    prevMap?: Map<string, number>,
+  ): CompletionBucket[] =>
+    [...map.entries()]
+      .map(([key, value]) => ({
+        key,
+        name: value.name,
+        completed: value.count,
+        delta_pct: deltaOf(value.count, prevMap?.get(key) ?? 0),
+      }))
+      .sort((a, b) => b.completed - a.completed);
+
+  // 主项目的名称在配置里（如 demo → 示例产品），子项目名称来自工单行
+  const projectNameById = new Map(
+    resolved.filter((item) => item.numericId !== undefined).map((item) => [String(item.numericId), item.name]),
+  );
+  const projectPrev = prevTotals?.byProject ?? new Map<string, number>();
+  const trackerPrev = prevTotals?.byTracker ?? new Map<string, number>();
+  const priorityPrev = prevTotals?.byPriority ?? new Map<string, number>();
+
+  return {
+    period,
+    totals: {
+      completed: current.length,
+      issues_scanned: current.length,
+      projects: numericIds.length,
+      members: memberRole.size,
+    },
+    by_project: [...totals.byProjectBuckets.entries()]
+      .map(([key, value]) => ({
+        key,
+        name: projectNameById.get(key) ?? value.name,
+        completed: value.count,
+        delta_pct: deltaOf(value.count, projectPrev.get(key) ?? 0),
+      }))
+      .filter((bucket) => bucket.completed > 0)
+      .sort((a, b) => b.completed - a.completed),
+    by_developer: [...totals.byDeveloper.entries()]
+      .map(([userId, value]) => ({
+        user_id: userId,
+        name: memberName.get(userId) ?? String(userId),
+        role: memberRole.get(userId) ?? '研发',
+        completed: value.count,
+        with_test: 0,
+      }))
+      .sort((a, b) => b.completed - a.completed),
+    by_tester: [...totals.byTester.entries()]
+      .map(([userId, value]) => ({
+        user_id: userId,
+        name: memberName.get(userId) ?? String(userId),
+        role: memberRole.get(userId) ?? '测试',
+        completed: value.count,
+        with_test: 0,
+      }))
+      .sort((a, b) => b.completed - a.completed),
+    by_tracker: toBuckets(totals.byTrackerBuckets, trackerPrev),
+    by_priority: toBuckets(totals.byPriorityBuckets, priorityPrev),
+    prev_period: includePrev ? { period: prevPeriod, totals: { completed: previous.length } } : null,
+    rules: {
+      attribution:
+        '口径为「首次转关闭」：工单在周期内第一次被改为关闭状态（已完成或已拒绝）时计入，取自变更历史里的 status_id 变更',
+      developer: '第一次把状态改为待测试的研发成员；没有待测试记录时，取关单经办人中的研发成员',
+      tester: '关单经办人为测试成员',
+    },
+    warnings,
+  };
+}
+
+function isoUtc(ms: number): string {
+  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
+function deltaOf(current: number, previous: number): number | null {
+  if (previous === 0) return current === 0 ? 0 : null;
+  return Math.round(((current - previous) / previous) * 1000) / 10;
+}
+
+interface CacheAggregate {
+  byProject: Map<string, number>;
+  byProjectBuckets: Map<string, { name: string; count: number }>;
+  byTrackerBuckets: Map<string, { name: string; count: number }>;
+  byPriorityBuckets: Map<string, { name: string; count: number }>;
+  byTracker: Map<string, number>;
+  byPriority: Map<string, number>;
+  byDeveloper: Map<number, { count: number; rejected: number }>;
+  byTester: Map<number, { count: number; rejected: number }>;
+}
+
+function aggregate(
+  rows: import('../cache/store.js').ClosedIssueRow[],
+  projectIds: string[],
+  memberRole: Map<number, MemberRole>,
+  completedNames: Set<string>,
+): CacheAggregate {
+  const byProject = new Map<string, number>();
+  const byProjectBuckets = new Map<string, { name: string; count: number }>();
+  for (const id of projectIds) {
+    byProject.set(id, 0);
+    byProjectBuckets.set(id, { name: id, count: 0 });
+  }
+  const byTrackerBuckets = new Map<string, { name: string; count: number }>();
+  const byPriorityBuckets = new Map<string, { name: string; count: number }>();
+  const byTracker = new Map<string, number>();
+  const byPriority = new Map<string, number>();
+  const byDeveloper = new Map<number, { count: number; rejected: number }>();
+  const byTester = new Map<number, { count: number; rejected: number }>();
+
+  for (const row of rows) {
+    const projectKey = String(row.project_id);
+    byProject.set(projectKey, (byProject.get(projectKey) ?? 0) + 1);
+    const projectBucket = byProjectBuckets.get(projectKey) ?? {
+      name: row.project_name ?? projectKey,
+      count: 0,
+    };
+    projectBucket.count += 1;
+    byProjectBuckets.set(projectKey, projectBucket);
+
+    const trackerKey = row.tracker_id !== null ? String(row.tracker_id) : 'none';
+    const trackerBucket = byTrackerBuckets.get(trackerKey) ?? { name: row.tracker_name ?? '未设置', count: 0 };
+    trackerBucket.count += 1;
+    byTrackerBuckets.set(trackerKey, trackerBucket);
+    byTracker.set(trackerKey, (byTracker.get(trackerKey) ?? 0) + 1);
+
+    const priorityKey = row.priority_id !== null ? String(row.priority_id) : 'none';
+    const priorityBucket = byPriorityBuckets.get(priorityKey) ?? { name: row.priority_name ?? '未设置', count: 0 };
+    priorityBucket.count += 1;
+    byPriorityBuckets.set(priorityKey, priorityBucket);
+    byPriority.set(priorityKey, (byPriority.get(priorityKey) ?? 0) + 1);
+
+    const rejected = row.first_closed_status_name && completedNames.has(row.first_closed_status_name) ? 0 : 1;
+
+    const developerId =
+      row.first_pending_test_user_id !== null && memberRole.get(row.first_pending_test_user_id) === '研发'
+        ? row.first_pending_test_user_id
+        : row.first_closed_user_id !== null && memberRole.get(row.first_closed_user_id) === '研发'
+          ? row.first_closed_user_id
+          : undefined;
+    if (developerId !== undefined) {
+      const entry = byDeveloper.get(developerId) ?? { count: 0, rejected: 0 };
+      entry.count += 1;
+      entry.rejected += rejected;
+      byDeveloper.set(developerId, entry);
+    }
+
+    const testerId =
+      row.first_closed_user_id !== null && memberRole.get(row.first_closed_user_id) === '测试'
+        ? row.first_closed_user_id
+        : undefined;
+    if (testerId !== undefined) {
+      const entry = byTester.get(testerId) ?? { count: 0, rejected: 0 };
+      entry.count += 1;
+      entry.rejected += rejected;
+      byTester.set(testerId, entry);
+    }
+  }
+
+  return {
+    byProject,
+    byProjectBuckets,
+    byTrackerBuckets,
+    byPriorityBuckets,
+    byTracker,
+    byPriority,
+    byDeveloper,
+    byTester,
+  };
+}
+
+/**
  * 完成情况分析：复刻技能脚本的归属规则，但状态名与成员角色都来自配置/接口，不硬编码。
  *
  * 规则：
@@ -109,6 +360,9 @@ export async function analyzeCompletion(ctx: AppContext, options: AnalyzeOptions
   const period = resolvePeriod(ctx.config.timezone, options.start, options.end);
   const prevPeriod = previousPeriod(period);
   const includePrev = options.includePrevPeriod ?? true;
+
+  const fromCache = await analysisFromCache(ctx, options, period, prevPeriod, includePrev).catch(() => undefined);
+  if (fromCache) return fromCache;
 
   const projects = (options.projects ?? ctx.config.reports.projects).map((item) => ({
     id: String(item.id),

@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.1.0 开发中 · 持久缓存实现（2026-12-10）
+
+按 [`docs/cache-design.md`](docs/cache-design.md) v3 落地 SQLite 持久缓存。
+
+### 新增
+
+- `src/cache/schema.ts`（12 表 18 索引 + `user_version` 迁移）、`db.ts`（`node:sqlite` 探测/打开/备份重建）、
+  `store.ts`（upsert、状态变更、评论、子任务/关联/附件、元数据、同步水位、统计与清理）、
+  `timeline.ts`（状态别名解析、transitions 构建、两组时间线物化）
+- `services/cache-service.ts`：运行时单例、读取富化、写入标脏、增量同步、覆盖检查、项目范围展开、清理
+- **3 个 cache 工具**：`redmine_cache_status`（只读）、`redmine_sync_cache`（standard）、`redmine_cache_prune`（full）
+- `issues` 对象新增 `timeline` 字段：`first_pending_test` / `first_closed`（含状态与经办人）/
+  `last_status_change` / `status_change_count` / `state`
+- `redmine_list_issues` 自动富化时间线；`redmine_analyze_completion` 改为读缓存（同窗口直连 vs 缓存差值为 0）
+
+### 修正设计稿的两处问题
+
+1. **子项目未纳入统计**：`project_id=demo` 会返回子项目工单，原聚合只按单项目过滤（176 → 1）。
+   改为记录 `project_scope`（同步时采集，缺失时按 `/projects.json` 的 parent 关系展开）后按范围聚合；
+2. **截断漏掉最近数据**：同步从 `updated_on` 升序改为**倒序翻页 + 跳过已缓存**，多次调用自然收敛。
+
+### 真机校验（demo，2026-12-03 ~ 2026-12-09）
+
+| 口径 | 关单数 | 耗时 |
+|:--|--:|--:|
+| 直连现算 | 176 | 23.5 s |
+| 缓存 SQL | 176 | 177 ms |
+
+首次建库：400 单 / 881 条状态变更 / 约 30 s / 库 6.7 MB；二次分析 78 ms；列表 timeline 全部 `ready`。
+
+### 其他
+
+- 配置新增 `cache.*`（17 项）与 `reports.statusAliases.closed`；`config.schema.json` 重新生成
+- 工具总数 **28 / 38 / 44**（默认 9 个 toolset 注册 36 个）
+- 新增 `test/unit/cache.test.ts`（15 例），测试总数 **99**
+- 新增 `scripts/smoke-cache.ts`（同步 → 状态 → 分析 → 列表富化）
+
 ## 0.1.0 开发中 · 缓存设计稿（2026-12-10）
 
 新增 [`docs/cache-design.md`](docs/cache-design.md)，推翻 v1「不移植 SQLite 缓存」的决定，

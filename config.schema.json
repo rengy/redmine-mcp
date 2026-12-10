@@ -117,7 +117,18 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["discovery", "metadata", "projects", "issues", "attachments", "wiki", "search", "reports", "admin"]
+            "enum": [
+              "discovery",
+              "metadata",
+              "projects",
+              "issues",
+              "attachments",
+              "wiki",
+              "search",
+              "reports",
+              "admin",
+              "cache"
+            ]
           }
         }
       }
@@ -186,6 +197,17 @@
     "cache": {
       "type": "object",
       "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "driver": {
+          "type": "string",
+          "enum": ["sqlite", "memory", "off"]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
         "metadataTtlSeconds": {
           "type": "integer",
           "minimum": 0,
@@ -195,6 +217,65 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 5000
+        },
+        "storeJournals": {
+          "type": "boolean"
+        },
+        "openIssueTtlSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "closedIssueTtlSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2592000
+        },
+        "closedImmutableAfterDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3650
+        },
+        "autoFillOnList": {
+          "type": "boolean"
+        },
+        "autoFillLimit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "autoSyncBeforeReport": {
+          "type": "boolean"
+        },
+        "syncWindowDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1825
+        },
+        "coverageGuardDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365
+        },
+        "maxSyncIssuesPerRun": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 50000
+        },
+        "syncConcurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "pruneAfterDays": {
+          "type": "integer",
+          "minimum": 7,
+          "maximum": 3650
+        },
+        "maxDbSizeMb": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 8192
         }
       }
     },
@@ -215,6 +296,12 @@
               }
             },
             "completed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "closed": {
               "type": "array",
               "items": {
                 "type": "string"

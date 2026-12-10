@@ -432,6 +432,47 @@ export function loadConfig(cli: CliOverrides = {}, options: ConfigLoadOptions = 
     file?.cache?.maxEntries ??
     DEFAULTS.cacheMaxEntries;
 
+  const cacheDriverFromEnv = envString(reader, env, `${ENV_PREFIX}CACHE_DRIVER`);
+  const driver: AppConfig['cache']['driver'] =
+    cacheDriverFromEnv === 'sqlite' || cacheDriverFromEnv === 'memory' || cacheDriverFromEnv === 'off'
+      ? cacheDriverFromEnv
+      : (file?.cache?.driver ?? 'sqlite');
+  const cacheEnabledFromEnv = envBool(reader, env, `${ENV_PREFIX}CACHE_ENABLED`, problems);
+  const enabled = cli.noCache ? false : (cacheEnabledFromEnv ?? file?.cache?.enabled ?? true);
+  const cacheDir = resolvePath(
+    envString(reader, env, `${ENV_PREFIX}CACHE_PATH`) ?? file?.cache?.path ?? join(homedir(), '.cache', 'redmine-mcp'),
+    cwd,
+  );
+  const cache: AppConfig['cache'] = {
+    enabled: enabled && driver !== 'off',
+    driver,
+    path: cacheDir,
+    metadataTtlSeconds,
+    maxEntries,
+    storeJournals: file?.cache?.storeJournals ?? true,
+    openIssueTtlSeconds:
+      envInt(reader, env, `${ENV_PREFIX}CACHE_OPEN_TTL`, 0, 86_400, problems) ??
+      file?.cache?.openIssueTtlSeconds ??
+      DEFAULTS.cacheOpenTtlSeconds,
+    closedIssueTtlSeconds: file?.cache?.closedIssueTtlSeconds ?? DEFAULTS.cacheClosedTtlSeconds,
+    closedImmutableAfterDays: file?.cache?.closedImmutableAfterDays ?? DEFAULTS.cacheClosedImmutableAfterDays,
+    autoFillOnList: file?.cache?.autoFillOnList ?? true,
+    autoFillLimit: file?.cache?.autoFillLimit ?? DEFAULTS.cacheAutoFillLimit,
+    autoSyncBeforeReport: file?.cache?.autoSyncBeforeReport ?? true,
+    syncWindowDays:
+      envInt(reader, env, `${ENV_PREFIX}CACHE_SYNC_WINDOW_DAYS`, 1, 1_825, problems) ??
+      file?.cache?.syncWindowDays ??
+      DEFAULTS.cacheSyncWindowDays,
+    coverageGuardDays: file?.cache?.coverageGuardDays ?? DEFAULTS.cacheCoverageGuardDays,
+    maxSyncIssuesPerRun: file?.cache?.maxSyncIssuesPerRun ?? DEFAULTS.cacheMaxSyncIssues,
+    syncConcurrency: file?.cache?.syncConcurrency ?? DEFAULTS.concurrency,
+    pruneAfterDays:
+      envInt(reader, env, `${ENV_PREFIX}CACHE_PRUNE_DAYS`, 7, 3_650, problems) ??
+      file?.cache?.pruneAfterDays ??
+      DEFAULTS.cachePruneAfterDays,
+    maxDbSizeMb: file?.cache?.maxDbSizeMb ?? DEFAULTS.cacheMaxDbSizeMb,
+  };
+
   // ---- 报告 ----
   const outputDir = resolvePath(
     envString(reader, env, `${ENV_PREFIX}REPORTS_OUTPUT_DIR`) ?? file?.reports?.outputDir ?? DEFAULTS.reportsOutputDir,
@@ -440,6 +481,7 @@ export function loadConfig(cli: CliOverrides = {}, options: ConfigLoadOptions = 
   const statusAliases = {
     pending_test: file?.reports?.statusAliases?.pending_test ?? ['待测试'],
     completed: file?.reports?.statusAliases?.completed ?? ['已完成'],
+    closed: file?.reports?.statusAliases?.closed ?? ['已完成', '已拒绝'],
   };
   const reportProjects = (file?.reports?.projects ?? []).map((item) => ({
     id: String(item.id),
@@ -513,7 +555,7 @@ export function loadConfig(cli: CliOverrides = {}, options: ConfigLoadOptions = 
       maxUploadBytes,
       maxDownloadBytes,
     },
-    cache: { metadataTtlSeconds, maxEntries },
+    cache,
     reports: { outputDir, statusAliases, projects: reportProjects, members },
     log: { level: logLevel, format: logFormat },
     ...(located.path ? { configFile: located.path } : {}),

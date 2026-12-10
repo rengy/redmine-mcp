@@ -2,7 +2,7 @@
 
 An MCP (Model Context Protocol) server that allows AI agents to interact with Redmine project management data.
 
-> 状态：**全部里程碑已完成**（41 个工具，stdio + streamable-http），`npm run check` 与四套真机冒烟全绿。设计与验证文档见 `docs/`。
+> 状态：**全部里程碑已完成 + 持久缓存已落地**（44 个工具，stdio + streamable-http），`npm run check` 与五套真机冒烟全绿。设计与验证文档见 `docs/`。
 
 ## 目标形态
 
@@ -20,7 +20,7 @@ npx @fzdz/redmine-mcp --print-tools
 | [docs/tool-spec.md](docs/tool-spec.md) | 41 个 MCP 工具的参数 / 端点 / 返回 / 错误，以及与现有技能命令的覆盖映射 |
 | [docs/api-compatibility.md](docs/api-compatibility.md) | Redmine 版本判定证据链、6.0.x / 6.1.x / 7.0.1 差异、兼容性矩阵、升级路径 |
 | [docs/redmine-skill-api-inventory.md](docs/redmine-skill-api-inventory.md) | `plugins/redmine/skills/redmine` 脚本的 REST 端点与字段逆向（含已知缺陷） |
-| [docs/cache-design.md](docs/cache-design.md) | 持久缓存设计：表结构、时间线派生规则、刷新/失效/直连策略（待实现） |
+| [docs/cache-design.md](docs/cache-design.md) | 持久缓存：表结构、时间线派生规则、刷新/失效/直连策略与实施记录 |
 | [docs/markdown-support.md](docs/markdown-support.md) | 工单描述/评论的 Markdown 实测支持矩阵与写作约定（含自动链接边界规则） |
 | [docs/contracts/types.ts](docs/contracts/types.ts) | 接口契约：配置、工具定义、17 个错误码、分页信封、确认令牌、Redmine DTO、报告 |
 | [docs/contracts/env.md](docs/contracts/env.md) | 环境变量与配置契约（含与现有 `REDMINE_API_*` 的兼容映射） |
@@ -36,10 +36,10 @@ npx @fzdz/redmine-mcp --print-tools
 | 层 | 内容 |
 |:--|:--|
 | 传输 | stdio + streamable-http（`/mcp` + `/healthz`，可选 Bearer 鉴权与 CORS 白名单） |
-| 工具 | 41 个：`discovery`(3) + `metadata`(4) + `projects`(6) + `issues`(13) + `attachments`(4) + `wiki`(4) + `search`(3) + `reports`(2) + `admin`(2)；按模式注册 27 / 36 / 41，默认 8 个 toolset 注册 34 个 |
+| 工具 | 44 个：`discovery`(3) + `metadata`(4) + `projects`(6) + `issues`(13) + `attachments`(4) + `wiki`(4) + `search`(3) + `reports`(2) + `admin`(2) + `cache`(3)；按模式注册 28 / 38 / 44，默认 9 个 toolset 注册 36 个 |
 | 自检 | `--print-tools`、`--dry-run`、`--probe`、`redmine_get_service_info`、`redmine_probe_connection` |
-| 测试 | `npm test`（84 个用例：client/配置/分页/缓存/DTO/写服务/确认令牌/路径安全/附件/Wiki/搜索/报告/管理/双传输握手） |
-| 冒烟 | `smoke.ts`（只读 11 步）+ `smoke-write.ts`（工单写 10 步）+ `smoke-files.ts`（附件与 Wiki 15 步）+ `smoke-reports.ts`（搜索/工时/报告 8 步），均自动收尾 |
+| 测试 | `npm test`（99 个用例：client/配置/分页/缓存/时间线/DTO/写服务/确认令牌/路径安全/附件/Wiki/搜索/报告/管理/双传输握手） |
+| 冒烟 | `smoke.ts`（只读 11 步）+ `smoke-write.ts`（工单写 10 步）+ `smoke-files.ts`（附件与 Wiki 15 步）+ `smoke-reports.ts`（搜索/工时/报告 8 步）+ `smoke-cache.ts`（同步/分析/富化），均自动收尾 |
 
 ```bash
 npm run check                                  # lint + typecheck + test
@@ -48,6 +48,7 @@ npx tsx scripts/smoke.ts                       # 真机只读冒烟（需 REDMIN
 npx tsx scripts/smoke-write.ts                 # 真机工单写冒烟（demo 自建工单，自动置为已拒绝）
 npx tsx scripts/smoke-files.ts                 # 真机附件与 Wiki 冒烟（上传/下载/覆盖/删除）
 npx tsx scripts/smoke-reports.ts               # 真机搜索/工时/完成情况报告冒烟
+npx tsx scripts/smoke-cache.ts                 # 真机缓存同步与报告校验（REDMINE_MCP_CACHE_PATH 可指定目录）
 ```
 
 ## 目标环境

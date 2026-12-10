@@ -1,7 +1,7 @@
 import { type Dispatcher, MockAgent } from 'undici';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type AppContext, createAppContext } from '../../src/app.js';
-import type { AppConfig } from '../../src/config/schema.js';
+import { type AppConfig, defaultCacheConfig } from '../../src/config/schema.js';
 import { silentLogger } from '../../src/infra/logger.js';
 import { RedmineClient } from '../../src/redmine/client.js';
 import type { RedmineError } from '../../src/redmine/errors.js';
@@ -48,7 +48,7 @@ function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
       maxUploadBytes: 1024,
       maxDownloadBytes: 1024,
     },
-    cache: { metadataTtlSeconds: 0, maxEntries: 10 },
+    cache: defaultCacheConfig({ metadataTtlSeconds: 0, maxEntries: 10, enabled: false }),
     reports: {
       outputDir: '/tmp',
       statusAliases: { pending_test: ['待测试'], completed: ['已完成'] },

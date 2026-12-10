@@ -83,6 +83,27 @@ export interface IssueSummary {
   updated_on: string;
   closed_on?: string | null;
   url: string;
+  /** 状态时间线（缓存可用时附加；`include_timeline=false` 时不出现） */
+  timeline?: IssueTimelineView;
+}
+
+export interface TimelineActor {
+  id: number;
+  name: string;
+}
+
+/** 由变更历史推导并物化的状态时间线（见 docs/cache-design.md §6） */
+export interface IssueTimelineView {
+  /** 首次转「待测试」 */
+  first_pending_test: { at: string; by?: TimelineActor } | null;
+  /** 首次转「关闭」（已完成 或 已拒绝） */
+  first_closed: { at: string; status: IdName; by?: TimelineActor } | null;
+  last_status_change: { at: string; by?: TimelineActor } | null;
+  status_change_count: number;
+  /** ready=可用；missing=未缓存；stale=缓存陈旧（仍可用但需刷新） */
+  state: 'ready' | 'missing' | 'stale';
+  derived_at?: string;
+  source: 'cache' | 'live';
 }
 
 export interface JournalDetail {
