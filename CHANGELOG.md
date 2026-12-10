@@ -29,7 +29,8 @@
 
 - 测试 **122 例**（14 个文件），覆盖客户端、配置、缓存与时间线、写服务、确认令牌、双传输、文档一致性
 - CI：Node 22/24 矩阵 + CLI 自检；Security：CodeQL、依赖审查、`npm audit`、密钥扫描
-- 发布：打 `v*` tag 触发，校验 tag 与版本一致，已发布则跳过
+- 发布：打 `v*` tag 触发，校验 tag 与版本一致，已发布则跳过；首次发布即走 **OIDC 可信发布 + provenance**
+  （`v0.1.1`，签名日志见 [search.sigstore.dev](https://search.sigstore.dev/)）
 
 ### 已知限制
 

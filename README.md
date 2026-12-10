@@ -317,7 +317,7 @@ docs/           设计、工具规格、兼容性、缓存、发布清单
 | [docs/cache-design.md](docs/cache-design.md) | 本地缓存：表结构、时间线口径、刷新与失效策略 |
 | [docs/markdown-support.md](docs/markdown-support.md) | 正文格式实测矩阵与写作约定 |
 | [docs/contracts/env.md](docs/contracts/env.md) | 环境变量与配置契约 |
-| [docs/release-checklist.md](docs/release-checklist.md) | 发布前检查与回滚步骤 |
+| [docs/release.md](docs/release.md) | 发版流程、OIDC 配置、发布后核对与回滚 |
 
 ---
 
