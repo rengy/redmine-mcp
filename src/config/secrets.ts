@@ -11,10 +11,11 @@ export interface ApiKeyResolution {
   problem?: { message: string; hint?: string };
 }
 
-export function expandHome(path: string): string {
-  if (path === '~') return homedir();
-  if (path.startsWith('~/')) return join(homedir(), path.slice(2));
-  return path;
+/** 波浪号前缀：`~/`（POSIX）与 `~\\`（Windows）都认；`~user` 形式不支持，原样返回。 */
+export function expandHome(input: string): string {
+  if (input === '~') return homedir();
+  if (input.startsWith('~/') || input.startsWith('~\\')) return join(homedir(), input.slice(2));
+  return input;
 }
 
 export function resolvePath(path: string, cwd = process.cwd()): string {

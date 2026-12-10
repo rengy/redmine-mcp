@@ -115,3 +115,34 @@ describe('loadConfig', () => {
     expect(warning?.severity).toBe('warning');
   });
 });
+
+describe('波浪号展开', () => {
+  it('`~/` 展开到用户主目录', async () => {
+    const { expandHome } = await import('../../src/config/secrets.js');
+    const { homedir } = await import('node:os');
+    const { join } = await import('node:path');
+    expect(expandHome('~')).toBe(homedir());
+    expect(expandHome('~/a/b')).toBe(join(homedir(), 'a/b'));
+  });
+
+  it('`~\\` 在 Windows 风格的斜杠下同样展开', async () => {
+    const { expandHome } = await import('../../src/config/secrets.js');
+    const { homedir } = await import('node:os');
+    const { join } = await import('node:path');
+    expect(expandHome('~\\a')).toBe(join(homedir(), 'a'));
+  });
+
+  it('不支持的写法原样返回', async () => {
+    const { expandHome } = await import('../../src/config/secrets.js');
+    expect(expandHome('~user/x')).toBe('~user/x');
+    expect(expandHome('/abs/path')).toBe('/abs/path');
+    expect(expandHome('relative/path')).toBe('relative/path');
+  });
+
+  it('相对路径按 cwd 解析，绝对路径保持不变', async () => {
+    const { resolvePath } = await import('../../src/config/secrets.js');
+    const { isAbsolute } = await import('node:path');
+    expect(isAbsolute(resolvePath('rel/dir', '/base'))).toBe(true);
+    expect(resolvePath('/abs/dir', '/base')).toBe('/abs/dir');
+  });
+});
