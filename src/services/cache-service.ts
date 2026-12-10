@@ -2,6 +2,7 @@ import type { AppContext } from '../app.js';
 import { type CacheDatabase, loadSqlite, openCacheDatabase } from '../cache/db.js';
 import { CacheStore, type TimelineRow } from '../cache/store.js';
 import { buildStatusChanges, deriveTimeline, resolveAliasSets, type StatusAliasSets } from '../cache/timeline.js';
+import type { MemberRole } from '../config/schema.js';
 import type {
   IssueDetail,
   IssueStatusRef,
@@ -61,7 +62,15 @@ export async function getCacheRuntime(ctx: AppContext): Promise<CacheRuntime | u
         ctx.logger.warn('cache.rebuilt', { path: database.path });
       }
       const store = new CacheStore(database.db);
-      const statuses = (await metadataLoaders.allStatuses(ctx)) as IssueStatusRef[];
+      // 元数据拉取失败不应让整个缓存不可用（用户缓存、同步水位仍可工作）
+      let statuses: IssueStatusRef[] = [];
+      try {
+        statuses = (await metadataLoaders.allStatuses(ctx)) as IssueStatusRef[];
+      } catch (error) {
+        ctx.logger.warn('cache.statuses_failed', {
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
       const alias = resolveAliasSets(statuses, ctx.config.reports.statusAliases);
       const statusNames = new Map(statuses.map((status) => [status.id, status.name]));
 
@@ -646,4 +655,198 @@ export async function resolveProjectScope(ctx: AppContext, runtime: CacheRuntime
 
   if (scope.length > 1) runtime.store.rememberProjectScope(String(rootId), scope, names);
   return scope;
+}
+
+// ------------------------------------------------------------ 用户与岗位类别
+
+export interface UserProfile {
+  id: number;
+  login?: string;
+  name: string;
+  /** 自定义字段名 → 值（空值也会出现，值为空串） */
+  fields: Record<string, string>;
+}
+
+const USER_TTL_MS = 24 * 3600_000;
+
+function parseUserPayload(
+  payload: string,
+): { login?: string; name: string; fields: Record<string, string> } | undefined {
+  try {
+    const parsed = JSON.parse(payload) as {
+      login?: string;
+      firstname?: string;
+      lastname?: string;
+      display_name?: string;
+      custom_fields?: Array<{ name: string; value: string | string[] | null }>;
+    };
+    const fields: Record<string, string> = {};
+    for (const field of parsed.custom_fields ?? []) {
+      const value = Array.isArray(field.value) ? field.value.join(',') : (field.value ?? '');
+      fields[field.name] = value;
+    }
+    // Redmine 的 /users/:id.json 不返回 display_name，需要自己拼「姓名」
+    const composed = `${parsed.lastname ?? ''}${parsed.firstname ?? ''}`.trim();
+    const name = parsed.display_name?.trim() || composed || parsed.login || '';
+    return { ...(parsed.login ? { login: parsed.login } : {}), name, fields };
+  } catch {
+    return undefined;
+  }
+}
+
+/** 批量取用户信息：先查缓存，缺失或过期的按需补拉（并发 4） */
+export async function loadUsers(ctx: AppContext, ids: number[]): Promise<Map<number, UserProfile>> {
+  const result = new Map<number, UserProfile>();
+  const unique = [...new Set(ids.filter((id) => Number.isFinite(id)))];
+  if (unique.length === 0) return result;
+
+  const runtime = await getCacheRuntime(ctx).catch(() => undefined);
+  const now = Date.now();
+  const missing: number[] = [];
+
+  if (runtime) {
+    for (const row of runtime.store.getUsers(unique)) {
+      const age = now - Date.parse(row.synced_at);
+      const parsed = parseUserPayload(row.payload);
+      if (!parsed) {
+        missing.push(row.id);
+        continue;
+      }
+      if (age > USER_TTL_MS) missing.push(row.id);
+      result.set(row.id, {
+        id: row.id,
+        name: parsed.name || (row.name ?? String(row.id)),
+        ...(parsed.login ? { login: parsed.login } : {}),
+        fields: parsed.fields,
+      });
+    }
+    for (const id of unique) if (!result.has(id)) missing.push(id);
+  } else {
+    missing.push(...unique);
+  }
+
+  if (missing.length > 0) {
+    const fresh = await mapLimit([...new Set(missing)], 4, async (id) => {
+      try {
+        const payload = await ctx.client.getJson<{ user?: unknown }>(`/users/${id}.json`);
+        const user = asRecord(payload?.user);
+        return { id, user };
+      } catch {
+        return { id, user: undefined };
+      }
+    });
+    for (const item of fresh) {
+      if (!item.user) continue;
+      const parsed = parseUserPayload(JSON.stringify(item.user));
+      if (!parsed) continue;
+      result.set(item.id, {
+        id: item.id,
+        name: parsed.name || String(item.id),
+        ...(parsed.login ? { login: parsed.login } : {}),
+        fields: parsed.fields,
+      });
+      runtime?.store.putUser(item.id, parsed.name || null, item.user);
+    }
+  }
+
+  return result;
+}
+
+function readCachedOptions(
+  runtime: CacheRuntime,
+  field: string,
+): { values: string[]; source: string; at: string } | undefined {
+  const raw = runtime.store.getMeta(`user_field_options:${field}`);
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw) as { values: string[]; source: string; at: string };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * 自定义字段「可选值」的双来源：
+ * 1. 管理员可读 `/custom_fields.json` → 权威 possible_values
+ * 2. 非管理员降级为「已缓存用户里实际出现的值」→ source='observed'
+ */
+export async function userFieldOptions(
+  ctx: AppContext,
+  field: string,
+): Promise<{
+  field: string;
+  values: string[];
+  source: 'api' | 'observed' | 'unknown';
+  cached_at?: string;
+  note?: string;
+}> {
+  const runtime = await getCacheRuntime(ctx).catch(() => undefined);
+  if (runtime) {
+    const cached = readCachedOptions(runtime, field);
+    if (cached && Date.now() - Date.parse(cached.at) < USER_TTL_MS) {
+      return {
+        field,
+        values: cached.values,
+        source: cached.source === 'api' ? 'api' : 'observed',
+        cached_at: cached.at,
+        ...(cached.source === 'api' ? {} : { note: '非权威列表：来自已缓存用户的实际取值' }),
+      };
+    }
+  }
+
+  // 先试管理员接口
+  try {
+    const payload = await ctx.client.getJson<{ custom_fields?: unknown[] }>('/custom_fields.json');
+    const match = asArray(payload.custom_fields)
+      .map((item) => asRecord(item))
+      .find((item) => item && item.name === field);
+    if (match) {
+      const values = asArray(match.possible_values)
+        .map((item) => (asRecord(item) ? String(asRecord(item)?.value ?? '') : String(item)))
+        .filter(Boolean);
+      const at = new Date().toISOString();
+      runtime?.store.setMeta(`user_field_options:${field}`, JSON.stringify({ values, source: 'api', at }));
+      return { field, values, source: 'api', cached_at: at };
+    }
+  } catch (error) {
+    ctx.logger.debug('cache.field_options_api_failed', {
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  // 降级：从已缓存用户汇总
+  const observed = new Set<string>();
+  if (runtime) {
+    for (const payload of runtime.store.allUserPayloads()) {
+      const parsed = parseUserPayload(payload);
+      const value = parsed?.fields[field];
+      if (value?.trim()) observed.add(value);
+    }
+  }
+  const values = [...observed].sort();
+  const at = new Date().toISOString();
+  runtime?.store.setMeta(`user_field_options:${field}`, JSON.stringify({ values, source: 'observed', at }));
+  return {
+    field,
+    values,
+    source: values.length > 0 ? 'observed' : 'unknown',
+    cached_at: at,
+    ...(values.length > 0
+      ? { note: '非权威列表：来自已缓存用户的实际取值，管理员可获取完整选项' }
+      : { note: '尚无已缓存用户，请先用 redmine_sync_cache 或 redmine_get_user 采集' }),
+  };
+}
+
+/** 按岗位类别解析成员角色（配置里未命中的值返回 undefined，代表该人不计入研发/测试维度） */
+export async function resolveRolesFromUserField(ctx: AppContext, userIds: number[]): Promise<Map<number, MemberRole>> {
+  const config = ctx.config.reports.roleFromUserField;
+  const users = await loadUsers(ctx, userIds);
+  const roles = new Map<number, MemberRole>();
+  for (const [id, profile] of users) {
+    const raw = profile.fields[config.field]?.trim();
+    if (!raw) continue;
+    const mapped = config.map[raw];
+    if (mapped) roles.set(id, mapped);
+  }
+  return roles;
 }

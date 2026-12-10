@@ -407,6 +407,9 @@ export interface CompletionMemberBucket {
   with_test: number;
 }
 
+/** 报告里人员归属的来源 */
+export type ReportRoleSource = 'members' | 'user_field' | 'by_action';
+
 export interface CompletionAnalysis {
   period: CompletionPeriod;
   totals: { completed: number; issues_scanned: number; projects: number; members: number };
@@ -417,5 +420,9 @@ export interface CompletionAnalysis {
   by_priority: CompletionBucket[];
   prev_period: { period: CompletionPeriod; totals: { completed: number } } | null;
   rules: { attribution: string; developer: string; tester: string };
+  /** 人员归属依据：成员表 / 用户自定义字段（岗位类别）/ 按动作推断 */
+  role_source?: ReportRoleSource;
+  /** 关单人无法归入研发或测试的数量（如产品、空岗） */
+  unattributed?: number;
   warnings: string[];
 }

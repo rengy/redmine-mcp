@@ -703,6 +703,14 @@ list_issues    timeline 全部 ready
 人员归属在**未配置 `reports.members`** 时自动退化为「按动作归属」：
 研发 = 把状态改成待测试的人，测试 = 关单的人；配置了成员表才启用角色过滤与「关单人兜底研发」。
 
+### 16.2c 人员归属接「岗位类别」（用户自定义字段）
+
+- 字段确认：`customized_type=user` 的自定义字段 id=67「岗位类别」，`GET /users/:id.json` 直接可读；
+  可选值管理员可从 `/custom_fields.json` 拿到，非管理员只能观测（实测值：研发/测试/产品/销售/服务/其他）
+- 缓存：复用 `meta_entities(kind='users')`，TTL 24h，按需拉取
+- 归属优先级：`reports.members` > 用户字段映射 > 按动作推断；报告返回 `role_source` 与 `unattributed`
+- 效果（11 月）：测试维度 603 → 256（只算测试岗关单），未归属 20（产品 11 + 空岗 9）
+
 ### 16.3 实现中的取舍
 
 - 缓存不可用（Node 22 未加 `--experimental-sqlite`、库损坏、锁超时）→ 一律降级直连并 warning，不阻断服务；

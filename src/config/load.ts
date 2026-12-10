@@ -483,6 +483,14 @@ export function loadConfig(cli: CliOverrides = {}, options: ConfigLoadOptions = 
     completed: file?.reports?.statusAliases?.completed ?? ['已完成'],
     closed: file?.reports?.statusAliases?.closed ?? ['已完成', '已拒绝'],
   };
+  const roleFromUserField = {
+    field: file?.reports?.roleFromUserField?.field ?? DEFAULTS.roleFieldName,
+    map: file?.reports?.roleFromUserField?.map ?? {
+      研发: '研发' as const,
+      开发: '研发' as const,
+      测试: '测试' as const,
+    },
+  };
   const reportProjects = (file?.reports?.projects ?? []).map((item) => ({
     id: String(item.id),
     ...(item.name ? { name: item.name } : {}),
@@ -556,7 +564,7 @@ export function loadConfig(cli: CliOverrides = {}, options: ConfigLoadOptions = 
       maxDownloadBytes,
     },
     cache,
-    reports: { outputDir, statusAliases, projects: reportProjects, members },
+    reports: { outputDir, statusAliases, roleFromUserField, projects: reportProjects, members },
     log: { level: logLevel, format: logFormat },
     ...(located.path ? { configFile: located.path } : {}),
   };

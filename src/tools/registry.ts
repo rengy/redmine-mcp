@@ -27,9 +27,11 @@ import { listIssueRelationsTool } from './issues/list-issue-relations.js';
 import { listIssuesTool } from './issues/list-issues.js';
 import { setIssueWatchersTool } from './issues/set-issue-watchers.js';
 import { updateIssueTool } from './issues/update-issue.js';
+import { getUserTool } from './metadata/get-user.js';
 import { listPrioritiesTool } from './metadata/list-priorities.js';
 import { listStatusesTool } from './metadata/list-statuses.js';
 import { listTrackersTool } from './metadata/list-trackers.js';
+import { listUserFieldOptionsTool } from './metadata/list-user-field-options.js';
 import { listUsersTool } from './metadata/list-users.js';
 import { getProjectTool } from './projects/get-project.js';
 import { getProjectContextTool } from './projects/get-project-context.js';
@@ -63,6 +65,8 @@ const ALL_TOOLS: ToolDefinition[] = [
   listStatusesTool,
   listPrioritiesTool,
   listUsersTool,
+  getUserTool,
+  listUserFieldOptionsTool,
   // projects
   listProjectsTool,
   getProjectTool,

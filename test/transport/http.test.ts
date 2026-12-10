@@ -76,7 +76,7 @@ describe('streamable http transport', () => {
     };
     expect(body.status).toBe('ok');
     expect(body.transport).toBe('http');
-    expect(body.tools).toBe(26);
+    expect(body.tools).toBe(28);
     expect(body.redmine.api_key_source).toBe('env');
     // 不能泄露密钥
     expect(JSON.stringify(body)).not.toContain('test-key');
@@ -127,7 +127,7 @@ describe('streamable http transport', () => {
     try {
       await client.connect(transport);
       const listed = await client.listTools();
-      expect(listed.tools).toHaveLength(26);
+      expect(listed.tools).toHaveLength(28);
 
       const result = await client.callTool({ name: 'redmine_get_service_info', arguments: {} });
       expect(result.isError).toBeFalsy();

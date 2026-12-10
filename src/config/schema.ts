@@ -67,6 +67,7 @@ export const DEFAULTS = {
   maxUploadBytes: 52_428_800,
   maxDownloadBytes: 104_857_600,
   reportsOutputDir: './tmp',
+  roleFieldName: '岗位类别',
 } as const;
 
 /** Redmine 服务端 limit 硬上限（实测：limit=500 被钳成 100 且不报错） */
@@ -144,6 +145,12 @@ const cacheFileSchema = z.object({
 
 const reportsFileSchema = z.object({
   outputDir: z.string().min(1).optional(),
+  roleFromUserField: z
+    .object({
+      field: z.string().min(1).optional(),
+      map: z.record(z.string(), z.enum(MEMBER_ROLES)).optional(),
+    })
+    .optional(),
   statusAliases: z
     .object({
       pending_test: z.array(z.string()).optional(),
@@ -294,6 +301,13 @@ export interface ReportMemberConfig {
   role: MemberRole;
 }
 
+export interface RoleFromUserFieldConfig {
+  /** 用户自定义字段名，例如「岗位类别」 */
+  field: string;
+  /** 字段值 → 统计角色；未命中的值不计入研发/测试维度 */
+  map: Record<string, MemberRole>;
+}
+
 export interface ReportStatusAliases {
   pending_test: string[];
   /** 已完成类状态名（用于把关闭拆成已完成/已拒绝） */
@@ -305,6 +319,7 @@ export interface ReportStatusAliases {
 export interface ReportsConfig {
   outputDir: string;
   statusAliases: ReportStatusAliases;
+  roleFromUserField: RoleFromUserFieldConfig;
   projects: ReportProjectConfig[];
   members: ReportMemberConfig[];
 }

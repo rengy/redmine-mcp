@@ -8,13 +8,14 @@ import type {
   CompletionMemberBucket,
   CompletionPeriod,
   IssueStatusRef,
+  ReportRoleSource,
 } from '../contracts/types.js';
 import { mapLimit } from '../infra/async.js';
 import { addDays, startOfDayMs, todayInZone } from '../infra/time.js';
 import { asArray, asNumber, asRecord } from '../redmine/dto.js';
 import { RedmineError } from '../redmine/errors.js';
 import { issuesPath } from '../redmine/paths.js';
-import { ensureCoverage, getCacheRuntime, resolveProjectScope } from './cache-service.js';
+import { ensureCoverage, getCacheRuntime, resolveProjectScope, resolveRolesFromUserField } from './cache-service.js';
 import { getIssue } from './issue-service.js';
 import { metadataLoaders } from './meta-service.js';
 import { fetchAllPages } from './pagination.js';
@@ -169,9 +170,27 @@ async function analysisFromCache(
 
   const memberRole = new Map<number, MemberRole>();
   const memberName = new Map<number, string>();
-  for (const member of options.members ?? ctx.config.reports.members) {
+  const configuredMembers = options.members ?? ctx.config.reports.members;
+  for (const member of configuredMembers) {
     memberRole.set(member.user_id, member.role);
     if (member.name) memberName.set(member.user_id, member.name);
+  }
+
+  // 没配成员表时用「岗位类别」这类用户字段解析角色；都拿不到则退回按动作归属
+  let roleSource: ReportRoleSource = configuredMembers.length > 0 ? 'members' : 'by_action';
+  if (configuredMembers.length === 0) {
+    const actorIds = new Set<number>();
+    for (const row of [...current, ...previous]) {
+      if (row.first_pending_test_user_id !== null) actorIds.add(row.first_pending_test_user_id);
+      if (row.first_closed_user_id !== null) actorIds.add(row.first_closed_user_id);
+    }
+    if (actorIds.size > 0) {
+      const resolvedRoles = await resolveRolesFromUserField(ctx, [...actorIds]);
+      if (resolvedRoles.size > 0) {
+        roleSource = 'user_field';
+        for (const [userId, role] of resolvedRoles) memberRole.set(userId, role);
+      }
+    }
   }
 
   const projectIds = resolved.flatMap((item) => (item.numericId !== undefined ? [String(item.numericId)] : []));
@@ -237,11 +256,19 @@ async function analysisFromCache(
     by_tracker: toBuckets(totals.byTrackerBuckets, trackerPrev),
     by_priority: toBuckets(totals.byPriorityBuckets, priorityPrev),
     prev_period: includePrev ? { period: prevPeriod, totals: { completed: previous.length } } : null,
+    role_source: roleSource,
+    unattributed: totals.unattributed,
     rules: {
       attribution:
         '口径为「首次转关闭」：工单在周期内第一次被改为关闭状态（已完成或已拒绝）时计入，取自变更历史里的 status_id 变更',
-      developer: '第一次把状态改为待测试的研发成员；没有待测试记录时，取关单经办人中的研发成员',
-      tester: '关单经办人为测试成员',
+      developer:
+        roleSource === 'by_action'
+          ? '第一次把状态改为待测试的人；没有待测试记录的不计入研发维度'
+          : '第一次把状态改为待测试的研发成员；没有待测试记录时取关单经办人中的研发成员',
+      tester:
+        roleSource === 'by_action'
+          ? '关单的人'
+          : `关单经办人为测试成员（角色取自用户字段「${ctx.config.reports.roleFromUserField.field}」）`,
     },
     warnings,
   };
@@ -262,6 +289,7 @@ interface UserBucket {
 }
 
 interface CacheAggregate {
+  unattributed: number;
   byProject: Map<string, number>;
   byProjectBuckets: Map<string, { name: string; count: number }>;
   byTrackerBuckets: Map<string, { name: string; count: number }>;
@@ -289,6 +317,7 @@ function aggregate(
   const byPriority = new Map<string, number>();
   const byDeveloper = new Map<number, UserBucket>();
   const byTester = new Map<number, UserBucket>();
+  let unattributed = 0;
   // 没有配置成员与角色时，按「谁把状态改成待测试/关闭」直接归属
   const roleFilter = memberRole.size > 0;
   const bump = (map: Map<number, UserBucket>, userId: number, name: string | null): void => {
@@ -335,16 +364,20 @@ function aggregate(
       bump(byDeveloper, developerId, name);
     }
 
+    const closerRole = row.first_closed_user_id !== null ? memberRole.get(row.first_closed_user_id) : undefined;
     const testerId =
-      row.first_closed_user_id !== null && (!roleFilter || memberRole.get(row.first_closed_user_id) === '测试')
+      row.first_closed_user_id !== null && (!roleFilter || closerRole === '测试')
         ? row.first_closed_user_id
         : undefined;
     if (testerId !== undefined && testerId !== null) {
       bump(byTester, testerId, row.first_closed_user_name);
     }
+    // 有角色来源但关单人既不是研发也不是测试（如产品、空岗）时单列
+    if (roleFilter && closerRole === undefined) unattributed += 1;
   }
 
   return {
+    unattributed,
     byProject,
     byProjectBuckets,
     byTrackerBuckets,

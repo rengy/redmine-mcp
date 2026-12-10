@@ -15,7 +15,7 @@ const env = {
 } as Record<string, string>;
 
 describe('stdio transport', () => {
-  it('完成 MCP 握手、列出 26 个只读工具并调用本地工具', async () => {
+  it('完成 MCP 握手、列出 28 个只读工具并调用本地工具', async () => {
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: ['--import', 'tsx', 'src/index.ts'],
@@ -35,6 +35,8 @@ describe('stdio transport', () => {
         'redmine_list_statuses',
         'redmine_list_priorities',
         'redmine_list_users',
+        'redmine_get_user',
+        'redmine_list_user_field_options',
         'redmine_list_projects',
         'redmine_get_project',
         'redmine_list_project_versions',
@@ -62,7 +64,7 @@ describe('stdio transport', () => {
       expect(result.structuredContent).toMatchObject({
         transport: 'stdio',
         mode: 'read-only',
-        registered_tools: 26,
+        registered_tools: 28,
         base_url: 'https://kb.example.com',
         api_key_source: 'env',
       });

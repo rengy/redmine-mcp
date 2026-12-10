@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.0 开发中 · 岗位类别统计（2026-12-10）
+
+确认「岗位类别」是**用户自定义字段**（id=67，`GET /users/:id.json` 可读，无需管理员），并把它接入报告归属。
+
+### 新增
+
+- **人员缓存**：`meta_entities(kind='users')` 存用户基础信息与全部自定义字段，TTL 24 小时；
+  按需拉取（只拉出现过的经办人），统计时零额外请求
+- **`redmine_get_user`**：按 id 或登录名取单个用户（含岗位类别、部门等自定义字段）
+- **`redmine_list_user_field_options`**：列出字段可选值；管理员读 `/custom_fields.json`（source=api），
+  非管理员降级为已缓存用户的观测值（source=observed），结果缓存 24 小时
+- **统计归属**：`reports.roleFromUserField`（默认字段「岗位类别」，映射 `研发/开发→研发`、`测试→测试`）；
+  优先级 `reports.members` > 岗位类别 > 按动作推断；报告新增 `role_source` 与 `unattributed`
+
+### 实测数据（demo）
+
+- 75 名成员：研发 38 / 产品 16 / 测试 12 / 空 9
+- 11 月关单人：研发 327 · 测试 256 · 产品 11 · 空 9；「首次转待测试」经办人 100% 是研发
+- 接入后 11 月：测试维度从 603 → **256**（只算真正测试岗关单），`unattributed=20`（产品/空岗），
+  `role_source=user_field`
+
+### 其他
+
+- 工具总数 **30 / 40 / 46**（默认 9 个 toolset 注册 38 个）
+- 新增 `test/unit/user-roles.test.ts`（7 例），测试总数 **106**
+- 缓存运行时容错：元数据（状态列表）拉取失败不再让整个缓存不可用
+
 ## 0.1.0 开发中 · 持久缓存实现（2026-12-10）
 
 按 [`docs/cache-design.md`](docs/cache-design.md) v3 落地 SQLite 持久缓存。

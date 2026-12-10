@@ -286,6 +286,25 @@
           "type": "string",
           "minLength": 1
         },
+        "roleFromUserField": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1
+            },
+            "map": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "enum": ["研发", "测试"]
+              }
+            }
+          }
+        },
         "statusAliases": {
           "type": "object",
           "properties": {

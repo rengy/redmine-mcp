@@ -499,6 +499,43 @@ export class CacheStore {
     return rows.map((row) => row.id);
   }
 
+  // ----------------------------------------------------------- users
+
+  /** 用户（含自定义字段）缓存，复用 meta_entities(kind='users') */
+  putUser(id: number, name: string | null, payload: unknown): void {
+    this.db
+      .prepare(
+        `INSERT OR REPLACE INTO meta_entities (kind, scope, id, name, payload, synced_at)
+         VALUES ('users', '', ?, ?, ?, ?)`,
+      )
+      .run(id, name, JSON.stringify(payload), new Date().toISOString());
+  }
+
+  getUser(id: number): { id: number; name: string | null; payload: string; synced_at: string } | undefined {
+    return this.db
+      .prepare("SELECT id, name, payload, synced_at FROM meta_entities WHERE kind = 'users' AND id = ?")
+      .get(id) as { id: number; name: string | null; payload: string; synced_at: string } | undefined;
+  }
+
+  getUsers(ids: number[]): Array<{ id: number; name: string | null; payload: string; synced_at: string }> {
+    if (ids.length === 0) return [];
+    const placeholders = ids.map(() => '?').join(',');
+    return this.db
+      .prepare(
+        `SELECT id, name, payload, synced_at FROM meta_entities
+         WHERE kind = 'users' AND id IN (${placeholders})`,
+      )
+      .all(...ids) as unknown as Array<{ id: number; name: string | null; payload: string; synced_at: string }>;
+  }
+
+  /** 已缓存用户的全部 payload（用于汇总自定义字段的观测值） */
+  allUserPayloads(): string[] {
+    const rows = this.db
+      .prepare("SELECT payload FROM meta_entities WHERE kind = 'users' AND payload IS NOT NULL")
+      .all() as unknown as Array<{ payload: string }>;
+    return rows.map((row) => row.payload);
+  }
+
   // ------------------------------------------------------ statistics
 
   stats(): CacheStats {
