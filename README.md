@@ -57,6 +57,10 @@ redmine-mcp --probe           # 连一次 Redmine，输出版本/身份/能力
 
 > 兼容旧变量名：`REDMINE_API_URL`、`REDMINE_API_SK`。
 
+> **用 npx 接入时注意参数顺序**：`-y` 与包名必须放在最前，自定义参数只能放在包名之后。
+> 写成 `npx --mode full -y @fzdz/redmine-mcp` 会被 npm 当成它自己的配置项，报
+> `EUNKNOWNCONFIG: Unknown cli flag`。推荐做法是**配置一律走环境变量**，`args` 只留 `["-y", "@fzdz/redmine-mcp"]`。
+
 ### 方式二：HTTP 常驻（团队共享）
 
 ```bash
