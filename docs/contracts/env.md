@@ -48,7 +48,7 @@
 | 变量 | 类型 | 默认 | 配置键 | 说明 |
 |:--|:--|:--|:--|:--|
 | `REDMINE_MCP_MODE` | `read-only`\|`standard`\|`full` | `standard` | `tools.mode` | 决定注册 30 / 40 / 46 个工具 |
-| `REDMINE_MCP_TOOLSETS` | csv | 除 `admin` 外的 8 个 | `tools.toolsets` | 逗号分隔；非法值 → 配置错误 |
+| `REDMINE_MCP_TOOLSETS` | csv | 除 `admin` 外的 9 个 | `tools.toolsets` | 逗号分隔；非法值 → 配置错误 |
 
 ### 2.4 HTTP 传输
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0 开发中 · 环境变量文档对齐（2026-12-10）
+
+- 修正 `docs/contracts/env.md`：`REDMINE_MCP_TOOLSETS` 默认从「除 admin 外的 8 个」改为 **9 个**（已含 cache）
+- 新增 `test/unit/docs.test.ts`（3 例）把这类漂移变成测试失败：
+  - 代码 `load.ts` 里读取的每个 `REDMINE_MCP_*` 必须在 env.md 有记录
+  - env.md 不得记录代码里已不存在的变量
+  - README 引用的变量必须在 env.md 里存在
+- 当前三方一致：代码 40 个 / env.md 40 个 / README 16 个（README 为常用子集）
+- 测试总数 **122**
+
 ## 0.1.0 开发中 · README 重写（2026-12-10）
 
 参考 `jenkins-mcp` 的版式重写 README，面向使用者而非开发过程：
