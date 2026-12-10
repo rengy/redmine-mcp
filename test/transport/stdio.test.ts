@@ -67,7 +67,10 @@ describe('stdio transport', () => {
         registered_tools: 28,
         base_url: 'https://kb.example.com',
         api_key_source: 'env',
+        persistent_cache: { enabled: true, driver: 'sqlite' },
       });
+      const persistentCache = result.structuredContent?.persistent_cache as { path?: string } | undefined;
+      expect(persistentCache?.path).toBeTruthy();
     } finally {
       await client.close();
     }

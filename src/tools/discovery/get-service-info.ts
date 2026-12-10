@@ -31,6 +31,13 @@ export const getServiceInfoTool: ToolDefinition = {
       timezone: ctx.config.timezone,
       config_file: ctx.config.configFile ?? null,
       cache,
+      persistent_cache: {
+        enabled: ctx.config.cache.enabled,
+        driver: ctx.config.cache.driver,
+        path: ctx.config.cache.path,
+        open_issue_ttl_seconds: ctx.config.cache.openIssueTtlSeconds,
+        sync_window_days: ctx.config.cache.syncWindowDays,
+      },
       redmine: {
         timeout_ms: ctx.config.redmine.timeoutMs,
         concurrency: ctx.config.redmine.concurrency,
@@ -49,7 +56,10 @@ export const getServiceInfoTool: ToolDefinition = {
       `Redmine MCP v${VERSION}：${payload.transport} 传输，模式 ${payload.mode}，注册 ${registered.length} 个工具。`,
       `目标：${payload.base_url}（密钥来源 ${payload.api_key_source}，掩码 ${payload.api_key_masked || '未配置'}）`,
       `工具集：${ctx.config.tools.toolsets.join(', ')}`,
-      `缓存：${cache.entries} 条（命中 ${cache.hits} / 未命中 ${cache.misses}）`,
+      `元数据缓存：${cache.entries} 条（命中 ${cache.hits} / 未命中 ${cache.misses}）`,
+      ctx.config.cache.enabled
+        ? `统计缓存：${ctx.config.cache.driver}，目录 ${ctx.config.cache.path}（首次调用统计类工具时才创建库文件）`
+        : '统计缓存：已关闭（统计走直连）',
     ].join('\n');
 
     return textResult(text, payload as unknown as Record<string, unknown>);
