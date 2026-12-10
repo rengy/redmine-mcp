@@ -1,5 +1,5 @@
 /**
- * 运行时契约类型（由 docs/contracts/types.ts 落地的子集）。
+ * 运行时契约类型（跨层共享的数据形状）。
  *
  * 只放跨层共享的数据形状：Redmine DTO、错误载荷、分页信封、确认令牌、报告。
  * 配置类型在 config/schema.ts，工具定义在 tools/types.ts，执行上下文在 app.ts。

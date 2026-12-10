@@ -19,10 +19,10 @@ interface Entry {
 }
 
 /**
- * 进程内 LRU + TTL 缓存。
+ * 进程内 LRU + TTL 缓存（L1）。
  *
- * 只用于元数据（trackers/statuses/priorities/projects/versions/...）；
- * 工单、评论、附件**永不缓存** —— 技能脚本里的 SQLite 缓存会返回过期工单，本服务不移植。
+ * 只存元数据（trackers/statuses/priorities/...）；工单与评论走 `src/cache/*` 的
+ * SQLite 持久缓存（L2），两者职责不同，互不替代。
  */
 export function createMetadataCache(options: { ttlSeconds: number; maxEntries: number }): MetadataCache {
   const store = new Map<string, Entry>();

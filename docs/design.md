@@ -3,7 +3,7 @@
 > 版本：v0.2（设计定稿，三项决策已确认，待进入编码）
 > 目标实例：`https://redmine.example.com`（Redmine **7.0.1/7.0.2/7.0.3 之一**，已排除 7.0.4，见 `api-compatibility.md`）
 > 参考实现：`../jenkins-mcp`（架构、confirm-token、降级语义）、`../exchange-owa-mcp`（端口/适配器分层、传输层测试、错误嵌套）
-> 前置产物：`docs/redmine-skill-api-inventory.md`（技能脚本逆向）、`docs/api-compatibility.md`、`docs/tool-spec.md`
+> 前置产物：`docs/api-compatibility.md`、`docs/tool-spec.md`
 
 ---
 
@@ -66,7 +66,7 @@ npx @fzdz/redmine-mcp --print-tools  # 输出工具清单（JSON），不需要�
 │ transports/   stdio.ts | http.ts                              │  ← 只依赖 server + app
 ├──────────────────────────────────────────────────────────────┤
 │ server.ts     创建 McpServer，挂 instructions，注册工具         │
-│ tools/        registry.ts + <toolset>/*.ts（41 个，一文件一工具）│  ← 只依赖 AppContext
+│ tools/        registry.ts + <toolset>/*.ts（46 个，一文件一工具）│  ← 只依赖 AppContext
 ├──────────────────────────────────────────────────────────────┤
 │ services/     issue | project | meta | attachment | wiki |     │  ← 策略、校验、编排、DTO 归并
 │               search | report | write                         │     不依赖 CallToolResult
@@ -125,7 +125,7 @@ redmine-mcp/
 │   ├── unit/        client(MockAgent) · config · registry · service 策略 · format
 │   └── transport/   stdio.test.ts · http.test.ts
 ├── scripts/         smoke.ts（真机冒烟）
-├── docs/            design.md · tool-spec.md · api-compatibility.md · redmine-skill-api-inventory.md
+├── docs/            design.md · tool-spec.md · api-compatibility.md
 ├── config.schema.json（由 zod 生成，不做手写）
 └── package.json tsconfig.json biome.json vitest.config.ts AGENTS.md CHANGELOG.md README.md LICENSE
 ```
@@ -256,7 +256,7 @@ export function startStdioServer(ctx: AppContext): RunningTransport {
 静态数组（不用目录扫描），保证顺序稳定、漏注册在编译期暴露：
 
 ```ts
-export const ALL_TOOLS: ToolDefinition[] = [ /* 41 个，按 toolset 分组排列 */ ];
+export const ALL_TOOLS: ToolDefinition[] = [ /* 46 个，按 toolset 分组排列 */ ];
 
 const MODE_RANK = { 'read-only': 0, standard: 1, full: 2 } as const;
 
@@ -274,7 +274,7 @@ export function selectTools(config: AppConfig): ToolDefinition[] {
 
 ### 6.2 模式与工具集
 
-- 模式：`read-only`(27) / `standard`(36，默认) / `full`(41)；`admin` 不在默认 toolset 里，默认注册 34 个。
+- 模式：`read-only`(30) / `standard`(40，默认) / `full`(46)；`admin` 不在默认 toolset 里，默认注册 38 个。
 - 工具集：`discovery`、`metadata`、`projects`、`issues`、`attachments`、`wiki`、`search`、`reports` 默认开；`admin` 需显式开启。
 
 `--print-tools` 与 `/healthz` 的计数都来自同一个 `selectTools`，保证"看到的 == 注册的"。
@@ -494,8 +494,7 @@ export function selectTools(config: AppConfig): ToolDefinition[] {
 | 文件 | 内容 |
 |:--|:--|
 | `docs/design.md` | 本文件：架构、传输、配置、模式、行为规范、计划与测试 |
-| `docs/tool-spec.md` | 41 个工具的参数/端点/返回/错误，及与技能命令的覆盖映射 |
+| `docs/tool-spec.md` | 46 个工具的语义/端点/返回/错误，及与技能命令的覆盖映射；参数见 `tool-spec-params.md`（代码生成） |
 | `docs/api-compatibility.md` | 版本判定证据链、三版本差异、兼容性矩阵、升级路径 |
-| `docs/redmine-skill-api-inventory.md` | 技能脚本的端点与字段逆向（含已知缺陷） |
 
 **编码阶段**将新增：`src/**`、`test/**`、`scripts/smoke.ts`、`package.json` 等（见 §3.3 目录骨架）。

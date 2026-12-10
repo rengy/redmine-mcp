@@ -47,7 +47,7 @@
 
 | 变量 | 类型 | 默认 | 配置键 | 说明 |
 |:--|:--|:--|:--|:--|
-| `REDMINE_MCP_MODE` | `read-only`\|`standard`\|`full` | `standard` | `tools.mode` | 决定注册 26 / 36 / 41 个工具 |
+| `REDMINE_MCP_MODE` | `read-only`\|`standard`\|`full` | `standard` | `tools.mode` | 决定注册 30 / 40 / 46 个工具 |
 | `REDMINE_MCP_TOOLSETS` | csv | 除 `admin` 外的 8 个 | `tools.toolsets` | 逗号分隔；非法值 → 配置错误 |
 
 ### 2.4 HTTP 传输
@@ -79,8 +79,14 @@
 
 | 变量 | 类型 | 默认 | 配置键 | 说明 |
 |:--|:--|:--|:--|:--|
-| `REDMINE_MCP_CACHE_TTL_SECONDS` | int | `300` | `cache.metadataTtlSeconds` | 仅元数据；工单永不缓存 |
-| `REDMINE_MCP_CACHE_MAX_ENTRIES` | int | `200` | `cache.maxEntries` | |
+| `REDMINE_MCP_CACHE_ENABLED` | bool | `true` | `cache.enabled` | 关闭后不读写本地缓存，统计降级为直连 |
+| `REDMINE_MCP_CACHE_DRIVER` | enum | `sqlite` | `cache.driver` | `sqlite` / `memory` / `off` |
+| `REDMINE_MCP_CACHE_PATH` | path | `~/.cache/redmine-mcp` | `cache.path` | 缓存目录，库文件按站点自动命名 |
+| `REDMINE_MCP_CACHE_TTL_SECONDS` | int | `300` | `cache.metadataTtlSeconds` | 只影响内存中的元数据（trackers/statuses/priorities） |
+| `REDMINE_MCP_CACHE_MAX_ENTRIES` | int | `200` | `cache.maxEntries` | 元数据 LRU 容量 |
+| `REDMINE_MCP_CACHE_OPEN_TTL` | int | `30` | `cache.openIssueTtlSeconds` | 未关闭工单的缓存新鲜度（秒） |
+| `REDMINE_MCP_CACHE_SYNC_WINDOW_DAYS` | int | `90` | `cache.syncWindowDays` | 默认同步窗口 |
+| `REDMINE_MCP_CACHE_PRUNE_DAYS` | int | `180` | `cache.pruneAfterDays` | 清理时保留的已关闭工单天数 |
 | `REDMINE_MCP_REPORTS_OUTPUT_DIR` | path | `./tmp` | `reports.outputDir` | HTML 报告落盘目录 |
 
 > 布尔值解析接受 `1/0`、`true/false`、`yes/no`、`on/off`（大小写不敏感）；非法值不会静默忽略，而是计入 `problems` 并 `exit 2`。
