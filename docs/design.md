@@ -326,21 +326,22 @@ export function selectTools(config: AppConfig): ToolDefinition[] {
 - Redmine 返回 UTC（`...Z`），输出时**原样保留** `created_on`/`updated_on`/`closed_on`，另外补 `*_local`（`+08:00`）字段；
 - 报告类工具的时间窗口按配置时区计算 00:00:00–23:59:59（技能脚本写死了北京时间，这里参数化）。
 
-### 7.5 缓存（明确不移植 SQLite）
+### 7.5 缓存（v1 曾决定不移植 SQLite，**已推翻**）
 
-技能用 SQLite 缓存工单并"已关闭永不复查"，问题：
+> **决策变更（2026-12-10）**：统计口径需要「首次转待测试 / 首次转完成（含拒绝）」这类
+> **由变更历史推导出来的属性**（首次待测试 / 首次关闭），现算必须拉全部 journals
+> （实测近 7 天 300 单约 40s）。
+> 因此恢复持久缓存，并重做为可增量、可失效、可清理的两层结构。
+> 完整设计见 **[`docs/cache-design.md`](cache-design.md)**。
 
-- 无 TTL、无失效通知，工单被别人改了仍返回旧数据；
-- `~/.cache/redmine-cache/*.db` 在容器里易残留脏数据；
-- 与本服务的"无状态、短会话"定位冲突。
+| 层 | 对象 | 策略 |
+|:--|:--|:--|
+| L1 进程内 LRU | trackers/statuses/priorities | TTL 300s，`--no-cache` 可关 |
+| L2 SQLite | 工单 + 状态变更序列 + 评论明细 + 子任务/关联/附件元数据 + 元数据快照 | 增量同步 + 分级新鲜度（开放 30s / 关闭 24h / 关闭超 30 天不可变） |
+| 不缓存 | 工单列表查询结果、附件二进制、Wiki 正文、工时明细（v1） | 列表走 API 后按行富化 `timeline` |
 
-**本服务改为**：
-
-| 对象 | 策略 |
-|:--|:--|
-| 元数据（trackers/statuses/priorities/roles/projects/versions/categories/members） | 进程内 LRU + TTL 300s，`--no-cache` 或 `no_cache:true` 可绕过 |
-| 工单/评论/附件 | **不缓存**，每次实拉 |
-| 版本探测结果 | 进程内缓存 600s |
+**与原设计的差异**：原"工单永不缓存"改为"工单可缓存但带确定性新鲜度判定"，
+并且缓存的价值主要不在省请求，而在于**把 journals 推导出的时间线固化成可 SQL 统计的列**。
 
 ### 7.6 二次确认
 

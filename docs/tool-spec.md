@@ -26,6 +26,7 @@
 | `search` | 3 | ✓ |
 | `reports` | 2 | ✓ |
 | `admin` | 2 | ✗（需显式开启） |
+| `cache` | 3 | 设计态，见 [`cache-design.md`](cache-design.md) §10.2（实现后：内置缓存工具，模式计数变为 28 / 37 / 44） |
 
 ---
 
@@ -250,6 +251,13 @@
 ```
 
 `IssueSummary`：`id`、`subject`、`project{id,name}`、`tracker{id,name}`、`status{id,name,is_closed}`、`priority{id,name}`、`author{id,name}`、`assigned_to{id,name}`、`category`、`fixed_version`、`parent{id}`、`start_date`、`due_date`、`done_ratio`、`is_private`、`estimated_hours`、`spent_hours`、`created_on`、`updated_on`、`closed_on`、`url`（人类可点链接，来自 `baseUrl + /issues/:id`）。
+
+**`timeline`（缓存落地后新增，`include_timeline` 默认 true）**：由变更历史推导并物化的状态时间线 ——
+`first_pending_test{at,by}`（首次转待测试）、
+`first_closed{at,status,by}`（**首次转关闭，含已完成与已拒绝**）、`last_status_change{at,by}`、
+`status_change_count`、`state`（`ready`/`missing`/`stale`）、`derived_at`、`source`（`cache`/`live`）。
+统计口径为「首次关闭」（已完成 + 已拒绝都算），并可按 `first_closed.status` 拆分。
+字段口径与刷新规则见 [`cache-design.md`](cache-design.md) §6 与 §7。
 
 > 技能脚本的 `list --id` 语义由 `redmine_get_issues` 承接，不再混在 list 里。
 >

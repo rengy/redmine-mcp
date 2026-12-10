@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.1.0 开发中 · 缓存设计稿（2026-12-10）
+
+新增 [`docs/cache-design.md`](docs/cache-design.md)，推翻 v1「不移植 SQLite 缓存」的决定，
+原因是统计口径需要「首次转待测试 / 首次转完成（含拒绝）」这类由变更历史推导的属性。
+
+### 设计要点
+
+- **12 张表**：`issues`（含 22 个时间线/新鲜度列）、`issue_status_changes`（状态跳变序列，时间线的事实来源）、
+  `issue_journals` + `journal_details`、`issue_children` / `issue_relations` / `issue_attachments`、
+  `meta_entities`、`sync_state`、`cache_meta`、`schema_migrations`
+- **时间线物化（按反馈两轮修正后定稿）**：只保留两组 —— `first_pending_test`（首次待测试）与
+  `first_closed`（**首次关闭，含已完成与已拒绝**，并记录关闭时的状态），
+  外加 `last_status_change` / `status_change_count`，直接出现在 `redmine_list_issues` 的 `timeline` 字段上；
+  `first_completed` / `first_rejected` / `first_terminal` 均不保留
+- **统计口径固定为「首次关闭」**（已完成 + 已拒绝都算），报表同时给出「已完成 / 已拒绝」拆分；
+  不再提供口径参数与"严格完成"字段
+- **刷新策略**：单条按 TTL（开放 30s / 终止 24h / 终止且关闭超 30 天不可变）、
+  批量用 `updated_on` 探活、报告前按 `sync_state` 水位增量同步；本地写只标脏
+- **降级**：库损坏 / 锁超时 / `node:sqlite` 不可用 → 直连并 warning，不阻断服务
+- 修正技能缓存的 6 个结构性问题（固定状态 id、REPLACE 写法、无版本迁移、无 TTL、配置变更不重算等）
+- DDL 已在 `node:sqlite` 内存库中验证：12 表 18 索引、UNIQUE 幂等、
+  两张样本工单（正常关闭 / 直接拒绝）的两组派生列与统计拆分均正确、
+  统计查询命中 `idx_issues_closed` covering index
+
+> 仅设计，未实现；实现计划见文档 §14（C1~C5，约 2.5~3 人日）。
+
 ## 0.1.0 开发中 · Markdown 渲染验证（2026-12-10）
 
 在 `redmine.example.com` 上用样本工单 **#100006** 实测了工单描述与评论的正文渲染能力，结论写入
