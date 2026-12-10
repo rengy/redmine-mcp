@@ -20,7 +20,7 @@ const inputSchema = z.object({
   include: z
     .array(z.enum(INCLUDE))
     .default(['journals', 'relations', 'attachments', 'allowed_statuses'])
-    .describe('附加数据；allowed_statuses 是该工单当前可切换的状态（受工作流约束）'),
+    .describe('附加数据；allowed_statuses 为当前可切换状态'),
   journal_limit: z.number().int().min(1).max(200).default(20).describe('只取最近 N 条变更历史（倒序）'),
   max_description_chars: z.number().int().min(100).max(200000).default(20000).describe('描述正文截断长度'),
 });

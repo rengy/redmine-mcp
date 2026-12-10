@@ -20,8 +20,8 @@
 
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |:--|:--|:--:|:--|:--|
-| `project` | string | 否 |  | 用于 wiki 指纹探测的项目 id 或 identifier；缺省自动取第一个可见项目 |
-| `deep` | boolean | 否 | `false` | true 时额外探测 wiki 与 custom_fields，多 2~4 个请求 |
+| `project` | string | 否 |  | 项目 id 或 identifier；缺省取第一个可见项目 |
+| `deep` | boolean | 否 | `false` | true 时额外探测 wiki 与自定义字段 |
 
 ### `redmine_get_current_user` — 当前用户
 
@@ -98,7 +98,7 @@
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |:--|:--|:--:|:--|:--|
 | `identifier` | string | 否 |  | 项目 identifier，精确匹配；给了它就不再翻页 |
-| `name_like` | string | 否 |  | 按名称/identifier 模糊过滤（本地匹配，会先扫描最多 500 个项目） |
+| `name_like` | string | 否 |  | 按名称或 identifier 模糊过滤 |
 | `status` | integer | 否 |  | 1=在用 5=已关闭 9=已归档 |
 | `limit` | integer | 否 | `100` | 每页条数，上限 100 |
 | `offset` | integer | 否 |  | 起始偏移 |
@@ -111,7 +111,7 @@
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |:--|:--|:--:|:--|:--|
 | `project` | string | 是 |  | 项目 id 或 identifier |
-| `include` | array<`trackers` \\| `issue_categories` \\| `issue_custom_fields` \\| `enabled_modules` \\| `time_entry_activities`> | 否 | `[]` | 附加数据：trackers（含默认状态）、issue_categories、issue_custom_fields、enabled_modules |
+| `include` | array<`trackers` \\| `issue_categories` \\| `issue_custom_fields` \\| `enabled_modules` \\| `time_entry_activities`> | 否 | `[]` | 附加数据 |
 
 ### `redmine_list_project_versions` — 项目版本列表
 
@@ -142,7 +142,7 @@
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |:--|:--|:--:|:--|:--|
 | `project` | string | 是 |  | 项目 id 或 identifier |
-| `role_id` | integer | 否 |  | 只看某个角色（本地过滤） |
+| `role_id` | integer | 否 |  | 只看某个角色 |
 | `limit` | integer | 否 | `100` |  |
 | `offset` | integer | 否 |  |  |
 | `page` | integer | 否 |  |  |
@@ -168,18 +168,18 @@
 |:--|:--|:--:|:--|:--|
 | `project` | string | 否 |  | 项目 id 或 identifier |
 | `subproject` | string \\| array<string> | 否 |  | 子项目 id，可用逗号分隔 |
-| `status` | string \\| array<string> | 否 |  | 状态：open / closed / * / 状态 id（多个用逗号）；不传时 Redmine 默认只返回未关闭 |
+| `status` | string \\| array<string> | 否 |  | open / closed / * / 状态 id（逗号分隔）；缺省只返回未关闭 |
 | `assigned_to` | string \\| array<string> | 否 |  | 指派人 id 或 me（多个用逗号） |
 | `tracker` | string \\| array<string> | 否 |  | 工单类型 id |
 | `category` | string \\| array<string> | 否 |  | 类别 id |
 | `priority` | string \\| array<string> | 否 |  | 优先级 id |
 | `fixed_version` | string \\| array<string> | 否 |  | 目标版本 id |
 | `author` | string \\| array<string> | 否 |  | 作者 id 或 me |
-| `created_on` | string | 否 |  | 创建时间：>=2026-01-01 / <=2026-12-31 / ><2026-01-01\|2026-06-30 |
+| `created_on` | string | 否 |  | 格式：>=2026-01-01 / <=2026-12-31 / ><起始\|结束 |
 | `updated_on` | string | 否 |  | 更新时间，语法同上 |
 | `keyword` | string | 否 |  | 标题关键词，模糊匹配 |
 | `sort` | string | 否 | `"updated_on:desc,id"` | 排序，例如 priority:desc,updated_on:desc |
-| `include` | array<`attachments` \\| `relations`> | 否 | `[]` | 列表接口只支持 attachments / relations；journals 等请用 redmine_get_issue |
+| `include` | array<`attachments` \\| `relations`> | 否 | `[]` | 只支持 attachments / relations |
 | `limit` | integer | 否 | `25` | 返回条数 |
 | `offset` | integer | 否 |  |  |
 | `page` | integer | 否 |  |  |
@@ -191,7 +191,7 @@
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |:--|:--|:--:|:--|:--|
 | `id` | integer | 是 |  | 工单 id |
-| `include` | array<`journals` \\| `children` \\| `relations` \\| `attachments` \\| `watchers` \\| `allowed_statuses` \\| `changesets`> | 否 | `["journals","relations","attachments","allowed_statuses"]` | 附加数据；allowed_statuses 是该工单当前可切换的状态（受工作流约束） |
+| `include` | array<`journals` \\| `children` \\| `relations` \\| `attachments` \\| `watchers` \\| `allowed_statuses` \\| `changesets`> | 否 | `["journals","relations","attachments","allowed_statuses"]` | 附加数据；allowed_statuses 为当前可切换状态 |
 | `journal_limit` | integer | 否 | `20` | 只取最近 N 条变更历史（倒序） |
 | `max_description_chars` | integer | 否 | `20000` | 描述正文截断长度 |
 
@@ -202,7 +202,7 @@
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |:--|:--|:--:|:--|:--|
 | `ids` | array<integer> | 是 |  | 工单 id 列表（1~100 个，超出请分批） |
-| `include` | array<`journals` \\| `children` \\| `relations` \\| `attachments` \\| `watchers` \\| `allowed_statuses`> | 否 | `[]` | attachments/relations 可批量取；journals/children/watchers/allowed_statuses 会退化为逐条读取 |
+| `include` | array<`journals` \\| `children` \\| `relations` \\| `attachments` \\| `watchers` \\| `allowed_statuses`> | 否 | `[]` | 附带的关联数据，越靠后的会逐条读取、更慢 |
 | `concurrency` | integer | 否 | `4` | 逐条读取时的并发度 |
 | `journal_limit` | integer | 否 | `5` | 逐条读取时每条工单取最近 N 条历史 |
 
@@ -217,7 +217,7 @@
 | `offset` | integer | 否 |  |  |
 | `page` | integer | 否 |  |  |
 | `order` | `asc` \\| `desc` | 否 | `"desc"` | 按创建时间排序 |
-| `filter` | `all` \\| `notes_only` \\| `changes_only` | 否 | `"all"` | all=全部；notes_only=只看评论；changes_only=只看字段变更 |
+| `filter` | `all` \\| `notes_only` \\| `changes_only` | 否 | `"all"` | all / notes_only / changes_only |
 | `since` | string | 否 |  | 只要该时间之后的记录（ISO 字符串） |
 | `user_id` | integer | 否 |  | 只看某个人的操作 |
 
@@ -251,7 +251,7 @@
 | `done_ratio` | integer | 否 |  | 完成度 0-100 |
 | `estimated_hours` | number | 否 |  | 预估工时 |
 | `is_private` | boolean | 否 |  | 是否私有 |
-| `custom_fields` | array<object> | 否 |  | 自定义字段值；id 来自 redmine_get_project_context 的 custom_fields |
+| `custom_fields` | array<object> | 否 |  | 自定义字段值，id 来自 redmine_get_project_context |
 | `watcher_user_ids` | array<integer> | 否 |  | 关注者用户 id（仅创建时生效） |
 | `uploads` | array<object> | 否 |  | 先调用 redmine_upload_file 拿 token，再在这里引用 |
 | `dry_run` | boolean | 否 | `false` | true 时只返回将提交的请求体，不实际创建 |
@@ -265,7 +265,7 @@
 | `id` | integer | 是 |  | 工单 id |
 | `subject` | string | 否 |  |  |
 | `description` | string | 否 |  |  |
-| `status` | string,number | 否 |  | 目标状态 id；先用 redmine_get_issue 看 allowed_statuses |
+| `status` | string,number | 否 |  | 目标状态 id；先看 allowed_statuses |
 | `tracker` | string,number | 否 |  |  |
 | `priority` | string,number | 否 |  |  |
 | `assigned_to` | string,number,null | 否 |  | 指派人 id 或 me；传 null 表示清空 |
@@ -279,8 +279,8 @@
 | `is_private` | boolean | 否 |  |  |
 | `notes` | string | 否 |  | 同时追加一条评论 |
 | `private_notes` | boolean | 否 |  | 评论是否私有（需要 set_notes_private 权限） |
-| `nil_fields` | array<string> | 否 |  | 要清空的字段名列表（不要用 null）。可清空字段：assigned_to / category / fixed_version / parent_issue / start_date / due_date / estimated_hours |
-| `lock_version` | integer | 否 |  | 乐观锁版本号；与当前不一致会返回 CONFLICT |
+| `nil_fields` | array<string> | 否 |  | 要清空的字段名（不要用 null）。可清空：assigned_to/category/fixed_version/parent_issue/start_date/due_date/estimated_hours |
+| `lock_version` | integer | 否 |  | 版本号；与当前不一致会返回冲突 |
 | `custom_fields` | array<object> | 否 |  |  |
 | `uploads` | array<object> | 否 |  | 把 redmine_upload_file 拿到的 token 挂到本工单 |
 | `deleted_attachment_ids` | array<integer> | 否 |  | 要移除的附件 id 列表 |
@@ -337,7 +337,7 @@
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |:--|:--|:--:|:--|:--|
 | `relation_id` | integer | 是 |  | 关联 id（从 redmine_list_issue_relations 获取） |
-| `confirm_token` | string | 否 |  | 二次确认令牌；首次调用不传，拿到 confirmation_required 后再带回来 |
+| `confirm_token` | string | 否 |  | 二次确认令牌；首次不传，确认后再带回来 |
 
 ### `redmine_bulk_update_issues` — 批量更新工单
 
@@ -346,7 +346,7 @@
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |:--|:--|:--:|:--|:--|
 | `ids` | array<integer> | 是 |  | 工单 id 列表（上限 50） |
-| `changes` | object | 否 | `{}` | 要统一更新的字段，与 redmine_update_issue 同构，例如 {"status":5,"assigned_to":7} |
+| `changes` | object | 否 | `{}` | 统一更新的字段，与 redmine_update_issue 的同名字段一致 |
 | `notes` | string | 否 |  | 给每个工单追加同一条评论 |
 | `concurrency` | integer | 否 | `4` |  |
 | `stop_on_error` | boolean | 否 | `false` | true 时遇到第一个失败就中断 |
@@ -383,7 +383,7 @@
 |:--|:--|:--:|:--|:--|
 | `path` | string | 是 |  | 本地文件路径（需在允许的上传目录内） |
 | `filename` | string | 否 |  | 上传后的文件名，缺省用源文件名 |
-| `content_type` | string | 否 |  | MIME 类型，缺省由 Redmine 推断 |
+| `content_type` | string | 否 |  | 文件类型，缺省自动判断 |
 | `max_bytes` | integer | 否 |  | 覆盖上传大小上限（不会超过全局上限） |
 
 ### `redmine_delete_attachment` — 删除附件
@@ -433,7 +433,7 @@
 | `text` | string | 是 |  | 页面正文（格式由实例设置决定：CommonMark 或 Textile） |
 | `comments` | string | 否 |  | 版本说明 |
 | `parent_title` | string | 否 |  | 父页面标题 |
-| `expected_version` | integer | 否 |  | 乐观锁：当前版本不等于它会返回 CONFLICT |
+| `expected_version` | integer | 否 |  | 版本号；与当前不一致会返回冲突 |
 | `overwrite_ok` | boolean | 否 | `false` | 页面已存在时必须显式设 true 才覆盖 |
 | `dry_run` | boolean | 否 | `false` | true 时只返回将提交的请求体 |
 | `confirm_token` | string | 否 |  | 二次确认令牌（策略要求 wiki_overwrite 时） |
@@ -510,7 +510,7 @@
 | `end` | string | 否 |  | 周期结束 YYYY-MM-DD，缺省今天 |
 | `projects` | array<object> | 否 |  | 统计项目；缺省用配置 reports.projects |
 | `members` | array<object> | 否 |  | 成员与角色；缺省用配置 reports.members |
-| `status_aliases` | object | 否 |  | 状态别名，例如 {"completed":["已完成"],"pending_test":["待测试"],"closed":["已完成","已拒绝"]} |
+| `status_aliases` | object | 否 |  | 覆盖 pending_test / completed / closed 别名 |
 | `include_prev_period` | boolean | 否 | `true` | 是否计算上一周期（环比） |
 | `concurrency` | integer | 否 | `4` |  |
 | `max_issues` | integer | 否 | `2000` |  |
@@ -521,9 +521,9 @@
 
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |:--|:--|:--:|:--|:--|
-| `output_path` | string | 否 |  | HTML 落地路径；缺省 reports.outputDir/issues-completion-<start>_<end>.html |
+| `output_path` | string | 否 |  | HTML 保存路径；缺省落在 reports.outputDir |
 | `title` | string | 否 |  | 报告标题 |
-| `analysis` | object | 否 |  | 复用 redmine_analyze_completion 的返回值，避免重复计算；不传时按下面的参数重新统计 |
+| `analysis` | object | 否 |  | 复用 analyze_completion 的返回值；不传则重新统计 |
 | `start` | string | 否 |  | 周期开始 YYYY-MM-DD（analysis 未提供时生效） |
 | `end` | string | 否 |  | 周期结束 YYYY-MM-DD |
 | `compare_start` | string | 否 |  | 对比周期开始 YYYY-MM-DD；与 compare_end 同时给才生效 |
@@ -569,7 +569,7 @@
 
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |:--|:--|:--:|:--|:--|
-| `projects` | array<string> | 否 |  | 要同步的项目（id 或 identifier）；缺省用配置 reports.projects |
+| `projects` | array<string> | 否 |  | 项目 id 或 identifier；缺省用 reports.projects |
 | `start` | string | 否 |  | 统计窗口开始 YYYY-MM-DD；缺省按 syncWindowDays 回推 |
 | `end` | string | 否 |  | 统计窗口结束 YYYY-MM-DD；缺省今天 |
 | `full` | boolean | 否 | `false` | 忽略已同步进度，从 start 起重扫 |

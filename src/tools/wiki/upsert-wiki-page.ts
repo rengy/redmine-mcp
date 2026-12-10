@@ -11,7 +11,7 @@ const inputSchema = z.object({
   text: z.string().describe('页面正文（格式由实例设置决定：CommonMark 或 Textile）'),
   comments: z.string().optional().describe('版本说明'),
   parent_title: z.string().optional().describe('父页面标题'),
-  expected_version: z.number().int().positive().optional().describe('乐观锁：当前版本不等于它会返回 CONFLICT'),
+  expected_version: z.number().int().positive().optional().describe('版本号；与当前不一致会返回冲突'),
   overwrite_ok: z.boolean().default(false).describe('页面已存在时必须显式设 true 才覆盖'),
   dry_run: z.boolean().default(false).describe('true 时只返回将提交的请求体'),
   confirm_token: z.string().optional().describe('二次确认令牌（策略要求 wiki_overwrite 时）'),

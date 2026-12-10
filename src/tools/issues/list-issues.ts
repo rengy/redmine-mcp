@@ -14,7 +14,7 @@ const inputSchema = z.object({
   status: z
     .union([z.string(), z.array(z.string())])
     .optional()
-    .describe('状态：open / closed / * / 状态 id（多个用逗号）；不传时 Redmine 默认只返回未关闭'),
+    .describe('open / closed / * / 状态 id（逗号分隔）；缺省只返回未关闭'),
   assigned_to: z
     .union([z.string(), z.array(z.string())])
     .optional()
@@ -39,14 +39,14 @@ const inputSchema = z.object({
     .union([z.string(), z.array(z.string())])
     .optional()
     .describe('作者 id 或 me'),
-  created_on: z.string().optional().describe('创建时间：>=2026-01-01 / <=2026-12-31 / ><2026-01-01|2026-06-30'),
+  created_on: z.string().optional().describe('格式：>=2026-01-01 / <=2026-12-31 / ><起始|结束'),
   updated_on: z.string().optional().describe('更新时间，语法同上'),
   keyword: z.string().optional().describe('标题关键词，模糊匹配'),
   sort: z.string().default('updated_on:desc,id').describe('排序，例如 priority:desc,updated_on:desc'),
   include: z
     .array(z.enum(['attachments', 'relations']))
     .default([])
-    .describe('列表接口只支持 attachments / relations；journals 等请用 redmine_get_issue'),
+    .describe('只支持 attachments / relations'),
   limit: z.number().int().min(1).max(500).default(25).describe('返回条数'),
   offset: z.number().int().min(0).optional(),
   page: z.number().int().min(1).optional(),

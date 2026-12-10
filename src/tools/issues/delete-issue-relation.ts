@@ -7,7 +7,7 @@ import { DESTRUCTIVE, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
   relation_id: z.number().int().positive().describe('关联 id（从 redmine_list_issue_relations 获取）'),
-  confirm_token: z.string().optional().describe('二次确认令牌；首次调用不传，拿到 confirmation_required 后再带回来'),
+  confirm_token: z.string().optional().describe('二次确认令牌；首次不传，确认后再带回来'),
 });
 
 export const deleteIssueRelationTool: ToolDefinition = {

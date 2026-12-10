@@ -10,7 +10,7 @@ const inputSchema = z.object({
   changes: z
     .record(z.string(), z.unknown())
     .default({})
-    .describe('要统一更新的字段，与 redmine_update_issue 同构，例如 {"status":5,"assigned_to":7}'),
+    .describe('统一更新的字段，与 redmine_update_issue 的同名字段一致'),
   notes: z.string().optional().describe('给每个工单追加同一条评论'),
   concurrency: z.number().int().min(1).max(8).default(4),
   stop_on_error: z.boolean().default(false).describe('true 时遇到第一个失败就中断'),

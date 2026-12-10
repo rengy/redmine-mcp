@@ -24,7 +24,7 @@ const inputSchema = z.object({
   custom_fields: z
     .array(z.object({ id: z.number().int(), value: z.union([z.string(), z.number(), z.array(z.string())]) }))
     .optional()
-    .describe('自定义字段值；id 来自 redmine_get_project_context 的 custom_fields'),
+    .describe('自定义字段值，id 来自 redmine_get_project_context'),
   watcher_user_ids: z.array(z.number().int()).optional().describe('关注者用户 id（仅创建时生效）'),
   uploads: z
     .array(

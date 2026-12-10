@@ -5,7 +5,7 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  projects: z.array(z.string()).optional().describe('要同步的项目（id 或 identifier）；缺省用配置 reports.projects'),
+  projects: z.array(z.string()).optional().describe('项目 id 或 identifier；缺省用 reports.projects'),
   start: z.string().optional().describe('统计窗口开始 YYYY-MM-DD；缺省按 syncWindowDays 回推'),
   end: z.string().optional().describe('统计窗口结束 YYYY-MM-DD；缺省今天'),
   full: z.boolean().default(false).describe('忽略已同步进度，从 start 起重扫'),

@@ -15,10 +15,7 @@ const INCLUDE_VALUES = [
 
 const inputSchema = z.object({
   project: z.string().describe('项目 id 或 identifier'),
-  include: z
-    .array(z.enum(INCLUDE_VALUES))
-    .default([])
-    .describe('附加数据：trackers（含默认状态）、issue_categories、issue_custom_fields、enabled_modules'),
+  include: z.array(z.enum(INCLUDE_VALUES)).default([]).describe('附加数据'),
 });
 
 export const getProjectTool: ToolDefinition = {

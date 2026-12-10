@@ -7,7 +7,7 @@ import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
   identifier: z.string().optional().describe('项目 identifier，精确匹配；给了它就不再翻页'),
-  name_like: z.string().optional().describe('按名称/identifier 模糊过滤（本地匹配，会先扫描最多 500 个项目）'),
+  name_like: z.string().optional().describe('按名称或 identifier 模糊过滤'),
   status: z.number().int().optional().describe('1=在用 5=已关闭 9=已归档'),
   limit: z.number().int().min(1).max(100).default(100).describe('每页条数，上限 100'),
   offset: z.number().int().min(0).optional().describe('起始偏移'),

@@ -9,10 +9,7 @@ const INCLUDE = ['journals', 'children', 'relations', 'attachments', 'watchers',
 
 const inputSchema = z.object({
   ids: z.array(z.number().int().positive()).min(1).max(100).describe('工单 id 列表（1~100 个，超出请分批）'),
-  include: z
-    .array(z.enum(INCLUDE))
-    .default([])
-    .describe('attachments/relations 可批量取；journals/children/watchers/allowed_statuses 会退化为逐条读取'),
+  include: z.array(z.enum(INCLUDE)).default([]).describe('附带的关联数据，越靠后的会逐条读取、更慢'),
   concurrency: z.number().int().min(1).max(8).default(4).describe('逐条读取时的并发度'),
   journal_limit: z.number().int().min(1).max(200).default(5).describe('逐条读取时每条工单取最近 N 条历史'),
 });

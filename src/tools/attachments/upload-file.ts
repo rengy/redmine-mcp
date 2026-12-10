@@ -7,7 +7,7 @@ import { type ToolDefinition, WRITE } from '../types.js';
 const inputSchema = z.object({
   path: z.string().describe('本地文件路径（需在允许的上传目录内）'),
   filename: z.string().optional().describe('上传后的文件名，缺省用源文件名'),
-  content_type: z.string().optional().describe('MIME 类型，缺省由 Redmine 推断'),
+  content_type: z.string().optional().describe('文件类型，缺省自动判断'),
   max_bytes: z.number().int().min(1024).optional().describe('覆盖上传大小上限（不会超过全局上限）'),
 });
 

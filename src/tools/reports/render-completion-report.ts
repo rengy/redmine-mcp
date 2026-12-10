@@ -6,15 +6,9 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { type ToolDefinition, WRITE } from '../types.js';
 
 const inputSchema = z.object({
-  output_path: z
-    .string()
-    .optional()
-    .describe('HTML 落地路径；缺省 reports.outputDir/issues-completion-<start>_<end>.html'),
+  output_path: z.string().optional().describe('HTML 保存路径；缺省落在 reports.outputDir'),
   title: z.string().optional().describe('报告标题'),
-  analysis: z
-    .record(z.string(), z.unknown())
-    .optional()
-    .describe('复用 redmine_analyze_completion 的返回值，避免重复计算；不传时按下面的参数重新统计'),
+  analysis: z.record(z.string(), z.unknown()).optional().describe('复用 analyze_completion 的返回值；不传则重新统计'),
   start: z.string().optional().describe('周期开始 YYYY-MM-DD（analysis 未提供时生效）'),
   end: z.string().optional().describe('周期结束 YYYY-MM-DD'),
   compare_start: z.string().optional().describe('对比周期开始 YYYY-MM-DD；与 compare_end 同时给才生效'),

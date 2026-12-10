@@ -7,7 +7,7 @@ import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
   project: z.string().describe('项目 id 或 identifier'),
-  role_id: z.number().int().positive().optional().describe('只看某个角色（本地过滤）'),
+  role_id: z.number().int().positive().optional().describe('只看某个角色'),
   limit: z.number().int().min(1).max(100).default(100),
   offset: z.number().int().min(0).optional(),
   page: z.number().int().min(1).optional(),

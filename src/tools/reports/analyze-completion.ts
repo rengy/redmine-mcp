@@ -29,7 +29,7 @@ const inputSchema = z.object({
       closed: z.array(z.string()).optional(),
     })
     .optional()
-    .describe('状态别名，例如 {"completed":["已完成"],"pending_test":["待测试"],"closed":["已完成","已拒绝"]}'),
+    .describe('覆盖 pending_test / completed / closed 别名'),
   include_prev_period: z.boolean().default(true).describe('是否计算上一周期（环比）'),
   concurrency: z.number().int().min(1).max(8).default(4),
   max_issues: z.number().int().min(10).max(5000).default(2000),

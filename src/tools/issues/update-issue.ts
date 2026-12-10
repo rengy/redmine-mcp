@@ -12,10 +12,7 @@ const inputSchema = z.object({
   id: z.number().int().positive().describe('工单 id'),
   subject: z.string().optional(),
   description: z.string().optional(),
-  status: z
-    .union([z.string(), z.number()])
-    .optional()
-    .describe('目标状态 id；先用 redmine_get_issue 看 allowed_statuses'),
+  status: z.union([z.string(), z.number()]).optional().describe('目标状态 id；先看 allowed_statuses'),
   tracker: z.union([z.string(), z.number()]).optional(),
   priority: z.union([z.string(), z.number()]).optional(),
   assigned_to: z.union([z.string(), z.number()]).nullable().optional().describe('指派人 id 或 me；传 null 表示清空'),
@@ -29,8 +26,13 @@ const inputSchema = z.object({
   is_private: z.boolean().optional(),
   notes: z.string().optional().describe('同时追加一条评论'),
   private_notes: z.boolean().optional().describe('评论是否私有（需要 set_notes_private 权限）'),
-  nil_fields: z.array(z.string()).optional().describe(`要清空的字段名列表（不要用 null）。${NULLABLE_HINT}`),
-  lock_version: z.number().int().optional().describe('乐观锁版本号；与当前不一致会返回 CONFLICT'),
+  nil_fields: z
+    .array(z.string())
+    .optional()
+    .describe(
+      `要清空的字段名（不要用 null）。可清空：${NULLABLE_HINT.replace('可清空字段：', '').replace(/ \/ /g, '/')}`,
+    ),
+  lock_version: z.number().int().optional().describe('版本号；与当前不一致会返回冲突'),
   custom_fields: z
     .array(z.object({ id: z.number().int(), value: z.union([z.string(), z.number(), z.array(z.string())]) }))
     .optional(),
