@@ -1,5 +1,7 @@
+import { basename } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { cacheFilePath, normalizeCacheKey } from '../../src/cache/db.js';
 import { applySchema, SCHEMA_VERSION } from '../../src/cache/schema.js';
 import { CacheStore } from '../../src/cache/store.js';
 import { buildStatusChanges, deriveTimeline, resolveAliasSets } from '../../src/cache/timeline.js';
@@ -250,5 +252,37 @@ describe('CacheStore', () => {
     expect(stats.issues).toBe(1);
     expect(stats.statusChanges).toBe(2);
     expect(stats.journals).toBe(0);
+  });
+});
+
+describe('缓存文件名', () => {
+  it('同一站点的不同写法归一成同一个键', () => {
+    const variants = [
+      'https://redmine.example.com',
+      'https://redmine.example.com/',
+      'https://KB.FZYUN.NET',
+      'https://redmine.example.com:443',
+      'http://redmine.example.com',
+      'https://redmine.example.com ',
+    ];
+    const keys = new Set(variants.map((item) => normalizeCacheKey(item)));
+    expect([...keys]).toEqual(['redmine.example.com']);
+  });
+
+  it('不同路径/主机视为不同站点', () => {
+    expect(normalizeCacheKey('https://redmine.example.com/redmine')).toBe('redmine.example.com/redmine');
+    expect(normalizeCacheKey('https://other.example.com')).toBe('other.example.com');
+  });
+
+  it('非默认端口保留在键里', () => {
+    expect(normalizeCacheKey('https://redmine.example.com:8443')).toBe('redmine.example.com:8443');
+    expect(normalizeCacheKey('http://redmine.example.com:80')).toBe('redmine.example.com');
+  });
+
+  it('文件名由归一化键稳定派生（非随机）', () => {
+    const a = cacheFilePath('/tmp/cache', 'https://redmine.example.com');
+    const b = cacheFilePath('/tmp/cache', 'https://KB.example.com/');
+    expect(a).toBe(b);
+    expect(basename(a)).toMatch(/^kb\.example\.net-[0-9a-f]{8}\.db$/);
   });
 });

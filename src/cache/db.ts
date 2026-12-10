@@ -44,14 +44,30 @@ export async function loadSqlite(): Promise<typeof import('node:sqlite') | undef
 }
 
 /** 缓存文件名：<host>-<hash8>.db，同站点复用、不同站点隔离 */
-export function cacheFilePath(dir: string, baseUrl: string): string {
-  let host = 'redmine';
+/**
+ * 把 baseUrl 归一化成缓存键。
+ *
+ * 只按「主机 + 端口 + 路径」区分，忽略协议（http/https 指向同一套数据）、
+ * 默认端口、大小写与首尾斜杠——否则用户改一个写法就会多出一个空缓存库，
+ * 表现为「缓存没了、要重新同步」。
+ */
+export function normalizeCacheKey(baseUrl: string): string {
+  const trimmed = baseUrl.trim().replace(/\/+$/, '');
   try {
-    host = new URL(baseUrl).hostname.replace(/[^a-zA-Z0-9.-]/g, '_');
+    const url = new URL(trimmed);
+    const defaultPort =
+      (url.protocol === 'https:' && url.port === '443') || (url.protocol === 'http:' && url.port === '80');
+    const port = url.port && !defaultPort ? `:${url.port}` : '';
+    return `${url.hostname.toLowerCase()}${port}${url.pathname.replace(/\/+$/, '')}`;
   } catch {
-    // 非法 URL 时退化为固定前缀
+    return trimmed.toLowerCase();
   }
-  const hash = createHash('sha256').update(baseUrl).digest('hex').slice(0, 8);
+}
+
+export function cacheFilePath(dir: string, baseUrl: string): string {
+  const key = normalizeCacheKey(baseUrl);
+  const host = key.split(/[:/]/)[0]?.replace(/[^a-zA-Z0-9.-]/g, '_') || 'redmine';
+  const hash = createHash('sha256').update(key).digest('hex').slice(0, 8);
   return join(dir, `${host}-${hash}.db`);
 }
 
