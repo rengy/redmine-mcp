@@ -38,7 +38,7 @@ export interface AnalyzeOptions {
   end?: string;
   projects?: AnalyzeProjectInput[];
   members?: AnalyzeMemberInput[];
-  statusAliases?: { pending_test?: string[]; completed?: string[] };
+  statusAliases?: { pending_test?: string[]; completed?: string[]; closed?: string[] };
   concurrency?: number;
   maxIssues?: number;
   includePrevPeriod?: boolean;
@@ -427,6 +427,7 @@ export async function analyzeCompletion(ctx: AppContext, options: AnalyzeOptions
   const aliases = {
     pending_test: options.statusAliases?.pending_test ?? ctx.config.reports.statusAliases.pending_test,
     completed: options.statusAliases?.completed ?? ctx.config.reports.statusAliases.completed,
+    closed: options.statusAliases?.closed ?? ctx.config.reports.statusAliases.closed,
   };
 
   const statuses = (await metadataLoaders.allStatuses(ctx)) as IssueStatusRef[];
