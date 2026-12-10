@@ -63,6 +63,9 @@ jobs:
     name: CLI self-check
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # --print-tools / --dry-run 不需要联网，但配置里缺 baseUrl 会以 exit 2 退出
+      REDMINE_MCP_BASE_URL: https://redmine.example.invalid
     steps:
       - name: Checkout
         uses: actions/checkout@v7
