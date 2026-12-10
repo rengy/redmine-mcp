@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.0 开发中 · 文档一致性（2026-12-10）
+
+用脚本（`tmp/audit-spec.mts`）比对「代码里的 46 个工具」与 `docs/tool-spec.md`，修正漂移：
+
+### 修复
+
+- 文档缺 5 个工具：`redmine_get_user`、`redmine_list_user_field_options`、
+  `redmine_cache_status`、`redmine_sync_cache`、`redmine_cache_prune` —— 已补章节（§2.5/§2.6/§10）
+- `redmine_analyze_completion` 的 mode 文档写 `standard`，实际是 `read-only`
+- `status_aliases` 缺 `closed`；删掉未实现的 `group_by` 参数
+- `redmine_list_queries` 多写了未实现的 `type` 参数
+- reports 返回示例整段重写：补 `role_source`、`unattributed`、`prev_period.period.rule`、`days`，
+  去掉早已不存在的 `totals.created` / `by_product` 说法
+- metadata 章节计数 4 → 6，并补 cache 章节（后面两节顺延为 11/12）
+
+### 从机制上防再漂移
+
+- 新增 **`scripts/generate-tool-spec.ts`**：从 zod schema 生成 [`docs/tool-spec-params.md`](docs/tool-spec-params.md)
+  （参数名/类型/必填/默认值/说明 + toolset/mode/注解），46 个工具全覆盖
+- `npm run spec:generate` / `spec:check`，**`npm run check` 与 CI 都会校验**，与 `config.schema.json` 同样的做法
+- `tool-spec.md` 顶部注明「参数以生成文件为准」，正文只讲语义与端点
+
 ## 0.1.0 开发中 · 工具可区分性（2026-12-10）
 
 逐个检查 46 个工具的选择边界，给最易混的 7 个补了「什么时候用我 / 什么时候用别人」的短语：

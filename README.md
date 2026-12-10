@@ -17,7 +17,8 @@ npx @fzdz/redmine-mcp --print-tools
 | 文档 | 内容 |
 |:--|:--|
 | [docs/design.md](docs/design.md) | 总体设计：架构分层、传输、配置、运行模式、行为规范、实施计划与测试方案 |
-| [docs/tool-spec.md](docs/tool-spec.md) | 46 个 MCP 工具的参数 / 端点 / 返回 / 错误，以及与现有技能命令的覆盖映射 |
+| [docs/tool-spec.md](docs/tool-spec.md) | 46 个 MCP 工具的语义 / 端点 / 返回 / 错误，以及与现有技能命令的覆盖映射 |
+| [docs/tool-spec-params.md](docs/tool-spec-params.md) | 工具参数速查（由代码生成、CI 校验，参数名/类型/必填/默认值以此为准） |
 | [docs/api-compatibility.md](docs/api-compatibility.md) | Redmine 版本判定证据链、6.0.x / 6.1.x / 7.0.1 差异、兼容性矩阵、升级路径 |
 | [docs/redmine-skill-api-inventory.md](docs/redmine-skill-api-inventory.md) | `plugins/redmine/skills/redmine` 脚本的 REST 端点与字段逆向（含已知缺陷） |
 | [docs/cache-design.md](docs/cache-design.md) | 持久缓存：表结构、时间线派生规则、刷新/失效/直连策略与实施记录 |

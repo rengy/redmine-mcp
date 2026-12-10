@@ -4,6 +4,7 @@
 > 默认只启用 9 个 toolset（`admin` 关闭），因此默认注册 38 个。
 > 所有工具名以 `redmine_` 为前缀（与 `jenkins-mcp` 命名风格一致），参数与返回字段统一 `snake_case`。
 > 端点路径均已在 `redmine.example.com` 只读实测（见 `api-compatibility.md` §4）。
+> **参数以 [`tool-spec-params.md`](tool-spec-params.md) 为准**（由代码生成、CI 校验），本文只讲语义与端点。
 
 ---
 
@@ -115,7 +116,7 @@
 
 ---
 
-## 2. metadata（4）
+## 2. metadata（6）
 
 ### 2.1 `redmine_list_trackers`
 
@@ -163,6 +164,28 @@
 > 非 admin 时部分字段会被 Redmine 过滤（`admin` 恒为 false、`mail` 可能为空），DTO 全部 optional，不做"缺字段即错误"。
 
 ---
+
+### 2.5 `redmine_get_user`
+
+| 项 | 值 |
+|:--|:--|
+| toolset / mode | `metadata` / `read-only` |
+| 注解 | `{true,false,true,true}` |
+| 端点 | `GET /users.json?name=`（按登录名定位）、`GET /users/{id}.json`（结果写本地用户缓存，TTL 24h） |
+| 入参 | `id` 或 `login`（二选一）；都没有则提示 |
+
+返回：`id`、`login`、`name`、`custom_fields`（如「岗位类别」「部门」）。
+
+### 2.6 `redmine_list_user_field_options`
+
+| 项 | 值 |
+|:--|:--|
+| toolset / mode | `metadata` / `read-only` |
+| 注解 | `{true,false,true,true}` |
+| 端点 | `GET /custom_fields.json`（管理员）；403 时降级为已缓存用户的观测值 |
+| 入参 | `field`（缺省取配置 `reports.roleFromUserField.field`） |
+
+返回：`field`、`values[]`、`source`（`api` / `observed` / `unknown`）、`cached_at`、`note`。结果缓存 24h。
 
 ## 3. projects（6）
 
@@ -575,10 +598,11 @@
 ### 8.1 `redmine_analyze_completion`
 
 复刻技能 `issues-completion.js` 的聚合语义，但**只返回结构化数据**，不生成 HTML。
+口径为「首次转关闭」（已完成 + 已拒绝）；优先读本地缓存，缓存不可用或覆盖不足时降级直连。上一周期按周 → 月 → 等长三级规则推导。
 
 | 项 | 值 |
 |:--|:--|
-| toolset / mode | `reports` / `standard`（只读网络，无写入） |
+| toolset / mode | `reports` / `read-only` |
 | 注解 | `{true,false,true,true}` |
 | 端点 | `GET /issue_statuses.json`、`GET /issues.json`（按项目、状态、`updated_on>=`、分页 100） 、`GET /issues/{id}.json?include=journals`（并发 4） |
 
@@ -587,37 +611,37 @@
 | `start` / `end` | string | 本周一 / 今天 | 统计周期（含首尾） |
 | `projects` | array | 配置默认值 | `[{id 或 identifier, name, abbr}]`；支持父项目带子项目并自动按 id 去重 |
 | `members` | array | 配置默认值 | `[{user_id, name, role}]`，`role ∈ {研发, 测试}` |
-| `status_aliases` | object | 配置默认值 | `{pending_test:["待测试"], completed:["已完成"]}`，避免硬编码状态名 |
+| `status_aliases` | object | 配置默认值 | `{pending_test, completed, closed}`，关单口径由 `closed` 决定（默认已完成+已拒绝） |
 | `include_prev_period` | bool | true | 计算环比 |
 | `concurrency` | number | 4 | |
 | `max_issues` | number | 2000 | 防止一次拉爆 |
-| `group_by` | string[] | 全量 | `project`/`product`/`developer`/`tester`/`tracker`/`priority` 的子集 |
 
-返回（结构，与技能报告一致但更规整）：
+返回（实际结构）：
 
 ```jsonc
 {
-  "period": {"start":"2026-12-01","end":"2026-12-09","label":"本月（12-01 ~ 12-09）"},
-  "totals": {"created": 0, "completed": 182, "by_project": {"32": 74}, "issues_scanned": 412},
-  "by_project":  [{"id":32,"name":"示例产品","abbr":"demo","completed":74,"delta_pct":12.3}],
-  "by_developer":[{"user_id":7,"name":"张三","role":"研发","completed":41,"with_test":36}],
-  "by_tester":   [{"user_id":56,"name":"…","role":"测试","completed":30}],
-  "by_tracker":  [{"id":15,"name":"任务","completed":90}],
-  "by_priority": [{"id":3,"name":"2-普通","completed":120}],
-  "prev_period": {"start":"2026-11-01","end":"2026-11-30","totals":{"completed":162}},
-  "rules": {"attribution":"首次转『待测试』或首次转『已完成』的操作人需在 members 中且角色匹配",
-            "developer":"首个『研发』角色把状态改为待测试的人；否则首个改为已完成的人",
-            "tester":"把状态改为已完成且角色为测试的人"},
-  "warnings": ["工单 #941833 在周期内状态反复，按首次完成时间计入"]
+  "period": {"start":"2026-11-01","end":"2026-11-30","label":"2026-11-01 ~ 2026-11-30","days":30},
+  "totals": {"completed": 603, "issues_scanned": 603, "projects": 9, "members": 0},
+  "by_project":  [{"key":"1623","name":"示例大数据平台","completed":316,"delta_pct":73.6}],
+  "by_developer":[{"user_id":537,"name":"李四","role":"研发","completed":82,"with_test":0}],
+  "by_tester":   [{"user_id":78,"name":"王五","role":"测试","completed":256,"with_test":0}],
+  "by_tracker":  [{"key":"15","name":"任务","completed":304,"delta_pct":null}],
+  "by_priority": [{"key":"3","name":"0-待定","completed":331,"delta_pct":null}],
+  "prev_period": {"period":{"start":"2026-10-01","end":"2026-10-31","label":"2026-10-01 ~ 2026-10-31","days":31,"rule":"month"},
+                  "totals":{"completed":560}},
+  "role_source": "user_field",   // members | user_field | by_action
+  "unattributed": 20,            // 关单人既非研发也非测试（产品/空岗）
+  "rules": {"attribution":"首次转关闭（已完成或已拒绝）时计入", "developer":"…", "tester":"…"},
+  "warnings": []
 }
 ```
 
-关键差异（相对技能脚本）：
+关键行为：
 
-1. 状态名从**硬编码**改为 `status_aliases` 配置 + `get_statuses` 自动匹配（实例 `待测试`=12、`已完成`=5 与技能 fallback 一致，但不再依赖 fallback）；
-2. 归属过滤规则显式返回在 `rules` 里，便于解释"某人为什么没算进去"；
-3. 不再使用 SQLite 缓存，改为一次会话内拉取 + 进程内 LRU；
-4. `by_product` 与 `by_project` 不再重复计算（技能里两者键相同导致重复计数）。
+1. 口径为**首次转关闭**（`closed` 集合，默认已完成 + 已拒绝），由 `status_aliases` 决定，不硬编码 id；
+2. 人员归属优先级：`reports.members` > 用户字段「岗位类别」 > 按动作推断，来源写在 `role_source`；
+3. 上一周期按 **周 → 月 → 等长** 三级规则推导，规则写在 `prev_period.period.rule`；
+4. 优先读本地缓存（必要时自动补同步），缓存不可用或覆盖不足时降级为直连；`warnings` 会说明降级或覆盖不足。
 
 ### 8.2 `redmine_render_completion_report`
 
@@ -653,8 +677,8 @@
 |:--|:--|
 | toolset / mode | `admin` / `read-only`（默认 toolset 不启用） |
 | 注解 | `{true,false,true,true}` |
-| 端点 | `GET /queries.json`（`project_id` / `type` / `limit` / `offset`） |
-| 入参 | `project_id`（可选）、`type`（`issue`/`time_entry`/`project`，可选）、`limit`/`offset` |
+| 端点 | `GET /queries.json`（`project_id` / `limit` / `offset`） |
+| 入参 | `project_id`（可选）、`limit`/`offset` |
 
 返回项：`id`、`name`、`is_public`、`project_id`。
 
@@ -662,7 +686,38 @@
 
 ---
 
-## 10. 工具 → 技能命令映射（覆盖性证明）
+## 10. cache（3）
+
+### 10.1 `redmine_cache_status`
+
+| 项 | 值 |
+|:--|:--|
+| toolset / mode | `cache` / `read-only` |
+| 注解 | `{true,false,true,false}`（纯本地） |
+
+返回：`enabled`、`available`、`path`、`size_bytes`、`issues`、`journals`、`status_changes`、`max_updated_on`、`coverage[]`（每个项目的 `coverage_from` / `watermark` / `last_sync_at`）、`warnings[]`。
+
+### 10.2 `redmine_sync_cache`
+
+| 项 | 值 |
+|:--|:--|
+| toolset / mode | `cache` / `standard` |
+| 注解 | `{true,false,true,true}`（只读 Redmine，不改上游） |
+| 入参 | `projects`、`start`、`end`、`full`、`max_issues`、`concurrency` |
+
+返回：`projects`、`window`、`fetched`、`changed`、`skipped`、`failed`、`truncated`、`warnings[]`、`duration_ms`。
+
+### 10.3 `redmine_cache_prune`
+
+| 项 | 值 |
+|:--|:--|
+| toolset / mode | `cache` / `full` |
+| 注解 | `{false,true,false,false}`（只删本地缓存） |
+| 入参 | `days`、`confirm_token` |
+
+返回：`deleted`、`size_before`、`size_after`、`days`。首次调用返回 `confirmation_required`。
+
+## 11. 工具 → 技能命令映射（覆盖性证明）
 
 | 技能命令 | 对应工具 | 覆盖 |
 |:--|:--|:--:|
@@ -687,7 +742,7 @@
 
 ---
 
-## 11. 统一的返回与错误契约（工具层共用）
+## 12. 统一的返回与错误契约（工具层共用）
 
 **成功**
 

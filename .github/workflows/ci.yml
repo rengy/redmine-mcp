@@ -44,6 +44,9 @@ jobs:
       - name: Config schema check
         run: npm run schema:check
 
+      - name: Tool spec check
+        run: npm run spec:check
+
       - name: Test
         run: npm test
 
