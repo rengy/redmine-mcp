@@ -6,7 +6,7 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  id: z.number().int().positive().optional().describe('用户 id'),
+  id: z.coerce.number().int().positive().optional().describe('用户 id'),
   login: z.string().optional().describe('登录名，或姓名（模糊匹配后精确对比登录名）'),
 });
 

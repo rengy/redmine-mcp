@@ -5,7 +5,7 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { type ToolDefinition, WRITE } from '../types.js';
 
 const inputSchema = z.object({
-  id: z.number().int().positive().describe('工单 id'),
+  id: z.coerce.number().int().positive().describe('工单 id'),
   notes: z.string().min(1).describe('评论内容，支持 Markdown 写法'),
   private_notes: z.boolean().default(false).describe('是否私有评论（需要 set_notes_private 权限）'),
   verify: z.boolean().default(false).describe('true 时回读一次以返回 journal id'),

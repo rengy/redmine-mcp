@@ -6,7 +6,7 @@ import { writeResult } from '../shared/write-result.js';
 import { DESTRUCTIVE, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  ids: z.array(z.number().int().positive()).min(1).max(50).describe('工单 id 列表（上限 50）'),
+  ids: z.array(z.coerce.number().int().positive()).min(1).max(50).describe('工单 id 列表（上限 50）'),
   changes: z
     .record(z.string(), z.unknown())
     .default({})

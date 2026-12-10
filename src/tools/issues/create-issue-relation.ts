@@ -17,8 +17,8 @@ const relationTypes = [
 ] as const;
 
 const inputSchema = z.object({
-  id: z.number().int().positive().describe('源工单 id'),
-  issue_to_id: z.number().int().positive().describe('目标工单 id'),
+  id: z.coerce.number().int().positive().describe('源工单 id'),
+  issue_to_id: z.coerce.number().int().positive().describe('目标工单 id'),
   relation_type: z.enum(relationTypes).default('relates').describe('关联类型'),
   delay: z.number().int().min(0).optional().describe('仅 precedes/follows 需要：间隔天数'),
 });

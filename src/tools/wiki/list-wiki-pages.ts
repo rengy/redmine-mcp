@@ -6,7 +6,7 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  project: z.string().describe('项目 id 或 identifier'),
+  project: z.coerce.string().describe('项目 id 或 identifier'),
   title_like: z.string().optional().describe('按标题模糊过滤（本地匹配）'),
   order: z.enum(['title', 'updated_on']).default('title').describe('排序字段'),
   limit: z.number().int().min(1).max(200).default(100).describe('每页条数；更多用返回的 next_offset 继续'),

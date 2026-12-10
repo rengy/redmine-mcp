@@ -14,7 +14,7 @@ const INCLUDE_VALUES = [
 ] as const;
 
 const inputSchema = z.object({
-  project: z.string().describe('项目 id 或 identifier'),
+  project: z.coerce.string().describe('项目 id 或 identifier'),
   include: z.array(z.enum(INCLUDE_VALUES)).default([]).describe('附加数据'),
 });
 

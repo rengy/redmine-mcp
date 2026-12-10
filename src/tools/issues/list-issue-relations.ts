@@ -6,7 +6,7 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  id: z.number().int().positive().describe('工单 id'),
+  id: z.coerce.number().int().positive().describe('工单 id'),
   expand: z.boolean().default(true).describe('是否补充对端工单摘要（多 1 批请求）'),
 });
 

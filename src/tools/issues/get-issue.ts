@@ -16,7 +16,7 @@ const INCLUDE = [
 ] as const;
 
 const inputSchema = z.object({
-  id: z.number().int().positive().describe('工单 id'),
+  id: z.coerce.number().int().positive().describe('工单 id'),
   include: z
     .array(z.enum(INCLUDE))
     .default(['journals', 'relations', 'attachments', 'allowed_statuses'])

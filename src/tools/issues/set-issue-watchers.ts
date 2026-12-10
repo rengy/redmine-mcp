@@ -5,7 +5,7 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { type ToolDefinition, WRITE } from '../types.js';
 
 const inputSchema = z.object({
-  id: z.number().int().positive().describe('工单 id'),
+  id: z.coerce.number().int().positive().describe('工单 id'),
   add: z.array(z.number().int().positive()).optional().describe('要添加的关注者用户 id'),
   remove: z.array(z.number().int().positive()).optional().describe('要移除的关注者用户 id'),
   add_me: z.boolean().default(false).describe('把自己加为关注者'),

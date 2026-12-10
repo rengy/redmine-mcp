@@ -6,7 +6,7 @@ import { writeResult } from '../shared/write-result.js';
 import { type ToolDefinition, WRITE } from '../types.js';
 
 const inputSchema = z.object({
-  project: z.string().describe('项目 id 或 identifier（必填）'),
+  project: z.coerce.string().describe('项目 id 或 identifier（必填）'),
   subject: z.string().min(1).describe('标题（必填）'),
   description: z.string().optional().describe('描述，支持 Markdown 写法'),
   tracker: z.union([z.string(), z.number()]).optional().describe('工单类型 id；缺省用项目默认类型'),

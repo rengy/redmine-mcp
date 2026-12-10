@@ -6,7 +6,7 @@ import { writeResult } from '../shared/write-result.js';
 import { DESTRUCTIVE, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  relation_id: z.number().int().positive().describe('关联 id（从 redmine_list_issue_relations 获取）'),
+  relation_id: z.coerce.number().int().positive().describe('关联 id（从 redmine_list_issue_relations 获取）'),
   confirm_token: z.string().optional().describe('二次确认令牌；首次不传，确认后再带回来'),
 });
 

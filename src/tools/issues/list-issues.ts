@@ -6,7 +6,7 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  project: z.string().optional().describe('项目 id 或 identifier'),
+  project: z.coerce.string().optional().describe('项目 id 或 identifier'),
   subproject: z
     .union([z.string(), z.array(z.string())])
     .optional()

@@ -6,7 +6,7 @@ import { writeResult } from '../shared/write-result.js';
 import { DESTRUCTIVE, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  id: z.number().int().positive().describe('附件 id'),
+  id: z.coerce.number().int().positive().describe('附件 id'),
   confirm_token: z.string().optional().describe('二次确认令牌'),
 });
 

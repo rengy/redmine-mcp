@@ -6,14 +6,14 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  project: z.string().optional().describe('项目 id 或 identifier'),
-  issue_id: z.number().int().positive().optional().describe('限定某个工单'),
+  project: z.coerce.string().optional().describe('项目 id 或 identifier'),
+  issue_id: z.coerce.number().int().positive().optional().describe('限定某个工单'),
   user_id: z
     .union([z.number().int(), z.literal('me')])
     .optional()
     .describe('限定某个用户，或 me'),
   spent_on: z.string().optional().describe('工时日期：>=2026-12-01 / <=2026-12-31 / 裸日期'),
-  activity_id: z.number().int().positive().optional().describe('活动类型 id'),
+  activity_id: z.coerce.number().int().positive().optional().describe('活动类型 id'),
   limit: z.number().int().min(1).max(100).default(25).describe('每页条数；更多用返回的 next_offset 继续'),
   offset: z.number().int().min(0).optional(),
   page: z.number().int().min(1).optional(),

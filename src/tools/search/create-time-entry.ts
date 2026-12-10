@@ -5,11 +5,11 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { type ToolDefinition, WRITE } from '../types.js';
 
 const inputSchema = z.object({
-  issue_id: z.number().int().positive().optional().describe('把工时记到某个工单上（与 project 二选一）'),
-  project: z.string().optional().describe('只记到项目上（与 issue_id 二选一）'),
+  issue_id: z.coerce.number().int().positive().optional().describe('把工时记到某个工单上（与 project 二选一）'),
+  project: z.coerce.string().optional().describe('只记到项目上（与 issue_id 二选一）'),
   hours: z.number().positive().describe('工时数，例如 1.5'),
   spent_on: z.string().optional().describe('日期 YYYY-MM-DD，缺省今天'),
-  activity_id: z.number().int().positive().optional().describe('活动类型 id，缺省用实例默认活动'),
+  activity_id: z.coerce.number().int().positive().optional().describe('活动类型 id，缺省用实例默认活动'),
   comments: z.string().optional().describe('备注'),
   dry_run: z.boolean().default(false).describe('true 时只返回请求体'),
 });

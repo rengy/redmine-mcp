@@ -9,7 +9,7 @@ const NULLABLE_HINT =
   '可清空字段：assigned_to / category / fixed_version / parent_issue / start_date / due_date / estimated_hours';
 
 const inputSchema = z.object({
-  id: z.number().int().positive().describe('工单 id'),
+  id: z.coerce.number().int().positive().describe('工单 id'),
   subject: z.string().optional(),
   description: z.string().optional().describe('新描述，支持 Markdown 写法'),
   status: z.union([z.string(), z.number()]).optional().describe('目标状态 id；先看 allowed_statuses'),

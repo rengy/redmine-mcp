@@ -6,7 +6,7 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  project: z.string().describe('项目 id 或 identifier'),
+  project: z.coerce.string().describe('项目 id 或 identifier'),
   status: z.enum(['all', 'open', 'closed', 'locked']).default('all').describe('版本状态筛选'),
   keyword: z
     .union([z.string(), z.array(z.string())])

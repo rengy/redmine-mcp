@@ -6,7 +6,7 @@ import { writeResult } from '../shared/write-result.js';
 import { DESTRUCTIVE, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  project: z.string().describe('项目 id 或 identifier'),
+  project: z.coerce.string().describe('项目 id 或 identifier'),
   title: z.string().describe('页面标题'),
   backup: z.boolean().default(true).describe('删除前回读正文（最多 2000 字）放进返回值'),
   confirm_token: z.string().optional().describe('二次确认令牌'),

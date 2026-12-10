@@ -12,7 +12,7 @@ const projectSchema = z.object({
 });
 
 const memberSchema = z.object({
-  user_id: z.number().int().positive(),
+  user_id: z.coerce.number().int().positive(),
   name: z.string().optional(),
   role: z.enum(['研发', '测试']),
 });

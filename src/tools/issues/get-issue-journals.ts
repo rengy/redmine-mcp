@@ -6,14 +6,14 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  id: z.number().int().positive().describe('工单 id'),
+  id: z.coerce.number().int().positive().describe('工单 id'),
   limit: z.number().int().min(1).max(200).default(50),
   offset: z.number().int().min(0).optional(),
   page: z.number().int().min(1).optional(),
   order: z.enum(['asc', 'desc']).default('desc').describe('按创建时间排序'),
   filter: z.enum(['all', 'notes_only', 'changes_only']).default('all').describe('all / notes_only / changes_only'),
   since: z.string().optional().describe('只要该时间之后的记录（ISO 字符串）'),
-  user_id: z.number().int().positive().optional().describe('只看某个人的操作'),
+  user_id: z.coerce.number().int().positive().optional().describe('只看某个人的操作'),
 });
 
 export const getIssueJournalsTool: ToolDefinition = {

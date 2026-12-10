@@ -6,7 +6,7 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  project: z.string().optional().describe('项目 id 或 identifier；缺省取第一个可见项目'),
+  project: z.coerce.string().optional().describe('项目 id 或 identifier；缺省取第一个可见项目'),
   deep: z.boolean().default(false).describe('true 时额外探测 wiki 与自定义字段'),
 });
 

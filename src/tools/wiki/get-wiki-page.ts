@@ -5,7 +5,7 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  project: z.string().describe('项目 id 或 identifier'),
+  project: z.coerce.string().describe('项目 id 或 identifier'),
   title: z.string().describe('页面标题（平铺字符串；层级用 parent_title 建立）'),
   version: z.number().int().positive().optional().describe('读取指定历史版本'),
   max_chars: z.number().int().min(0).max(500000).default(50000).describe('正文截断长度'),

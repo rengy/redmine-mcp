@@ -5,7 +5,7 @@ import { textResult, toErrorResult } from '../shared/result.js';
 import { REMOTE_READ_ONLY, type ToolDefinition } from '../types.js';
 
 const inputSchema = z.object({
-  id: z.number().int().positive().describe('附件 id'),
+  id: z.coerce.number().int().positive().describe('附件 id'),
   save_to: z
     .string()
     .optional()
